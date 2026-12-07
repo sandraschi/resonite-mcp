@@ -76,3 +76,7 @@ data/spawn_registry.json
 
 # Assess reports (regenerable snapshots; timestamp is the committed audit trail)
 reports/
+
+# editor and agent backup files
+*.bak-*
+*.bak_*
