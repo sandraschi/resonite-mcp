@@ -1,0 +1,13 @@
+2026-10-31 21:39:10,122 - resonite_mcp.utils.telemetry - INFO - Prometheus metrics server listening on port 9079
+2026-10-31 21:39:10,184 - resonite_mcp.utils.telemetry - INFO - Registered /api/metrics and /metrics on FastAPI app
+INFO:     Started server process [104116]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:10979 (Press CTRL+C to quit)
+2026-10-31 21:39:38,016 - httpx - INFO - HTTP Request: GET https://api.resonite.com/sessions?minActiveUsers=0&includeEmptyHeadless=true "HTTP/1.1 200 OK"
+2026-10-31 21:39:38,258 - httpx - INFO - HTTP Request: GET http://localhost:11434/api/tags "HTTP/1.1 200 OK"
+2026-10-31 21:39:39,904 - httpx - INFO - HTTP Request: GET http://localhost:1234/v1/models "HTTP/1.1 200 OK"
+2026-10-31 21:39:43,212 - httpx - INFO - HTTP Request: GET http://localhost:11434/api/tags "HTTP/1.1 200 OK"
+2026-10-31 21:39:44,479 - httpx - INFO - HTTP Request: GET http://localhost:1234/v1/models "HTTP/1.1 200 OK"
+2026-10-31 21:39:45,014 - resonite_mcp.resonite_link - ERROR - ResoniteLink connection failed: Multiple exceptions: [WinError 5] Access is denied, [WinError 1225] The remote computer refused the network connection
+2026-10-31 21:39:59,051 - resonite_mcp.resonite_link - ERROR - ResoniteLink connection failed: Multiple exceptions: [WinError 5] Access is denied, [WinError 1225] The remote computer refused the network connection
