@@ -21,6 +21,11 @@ def _enable_agentic_mode():
         logging.getLogger(__name__).warning("CodeMode not available (FastMCP >=3.2.0 required)")
 
 
+def default_port(environ) -> int:
+    """HTTP port when --port is not given: fleet-wide MCP_PORT, else 10979."""
+    return int(environ.get("MCP_PORT") or "10979")
+
+
 def main():
     """Main CLI entry point."""
     parser = argparse.ArgumentParser(
@@ -36,8 +41,8 @@ def main():
     parser.add_argument(
         "--port",
         type=int,
-        default=10979,
-        help="Port to bind the HTTP server to (default: 10979)",
+        default=default_port(os.environ),
+        help="Port to bind the HTTP server to (default: MCP_PORT or 10979)",
     )
 
     parser.add_argument(
