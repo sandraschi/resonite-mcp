@@ -9,6 +9,7 @@
 | Sidecar | 9079 | `PROMETHEUS_PORT` standalone scrape |
 
 Enable/disable with `RESONITE_MCP_METRICS_ENABLED` (default `true`).
+The sidecar listens on `127.0.0.1`; set `PROMETHEUS_HOST=0.0.0.0` to open it (the Docker image does).
 
 Install client:
 

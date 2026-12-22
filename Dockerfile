@@ -12,6 +12,7 @@ RUN apt-get update && apt-get install -y curl && rm -rf /var/lib/apt/lists/*
 
 ENV MCP_HOST=0.0.0.0
 ENV MCP_PORT=10979
+ENV PROMETHEUS_HOST=0.0.0.0
 ENV PROMETHEUS_PORT=9079
 ENV RESONITE_MCP_METRICS_ENABLED=true
 ENV RESONITE_MCP_LOG_FORMAT=json

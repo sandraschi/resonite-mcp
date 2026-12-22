@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased] — 2026-10-10 — assfix audit + hardening
 
+### Fixed
+- **Metrics server no longer listens on the network**: port 9079 was open on all interfaces, which makes
+  Windows Firewall prompt. It now uses `127.0.0.1`; set `PROMETHEUS_HOST=0.0.0.0` to open it (the Docker image does).
+
 ### Added
 - `POST /api/shutdown` orderly self-termination (fleet launcher restarts).
 - `GET /api/v1/diagnostics` tool list + system info for CUA-NSIS smoke tests.

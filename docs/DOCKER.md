@@ -23,6 +23,7 @@ docker compose --profile monitoring up -d
 | Variable | Default | Notes |
 |----------|---------|-------|
 | `MCP_PORT` | 10979 | HTTP API |
+| `PROMETHEUS_HOST` | 0.0.0.0 | Metrics bind address (outside Docker the default is 127.0.0.1) |
 | `PROMETHEUS_PORT` | 9079 | Metrics sidecar |
 | `RESONITE_LINK_HOST` | host.docker.internal | Set but currently unread by the app — connect via Discover |
 | `RESONITE_LINK_PORT` | 4242 | Set but currently unread by the app; 4242 is only the client's fallback default, live ports vary |
