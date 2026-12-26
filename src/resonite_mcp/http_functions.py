@@ -161,7 +161,9 @@ async def clear_osc_message_buffer_http(port: int) -> dict[str, Any]:
 
 async def test_osc_echo_http(port: int = 9000) -> dict[str, Any]:
     """Test OSC echo (HTTP version)."""
-    return {"status": "success", "message": "Not implemented yet", "echo_test": "passed"}
+    from .tools.osc import test_osc_echo
+
+    return await test_osc_echo(port)
 
 
 async def resonite_session_start_http(
@@ -170,7 +172,24 @@ async def resonite_session_start_http(
     avatar_slot: int | None = None,
 ) -> dict[str, Any]:
     """Start Resonite session (HTTP version)."""
-    return {"status": "success", "message": "Session started", "session_name": session_name}
+    from .models import ResoniteSessionInput
+    from .tools.session import resonite_session_start
+
+    return await resonite_session_start(
+        ResoniteSessionInput(session_name=session_name, world_path=world_path, avatar_slot=avatar_slot)
+    )
+
+
+async def guide_search(query: str, limit: int = 5) -> list[dict[str, Any]]:
+    """Semantic search over the bundled guides (needs the `rag` extra)."""
+
+    def run() -> list[dict[str, Any]]:
+        from .rag import rag_engine
+
+        return asyncio.run(rag_engine.search(query, limit))
+
+    # Model load, indexing and encoding all block; keep them off the server's event loop.
+    return await asyncio.to_thread(run)
 
 
 async def resonite_contacts_list_http() -> list[dict[str, Any]] | dict[str, Any]:
@@ -369,17 +388,21 @@ async def resonite_session_end_http() -> dict[str, Any]:
 
 async def resonite_world_load_http(world_path: str) -> dict[str, Any]:
     """Load world (HTTP version)."""
-    # In Resonite, loading a world often involves sending an OSC message or using ResoniteLink
-    return await send_osc_http("127.0.0.1", 9000, "/world/load", [world_path])
+    from .tools.session import resonite_world_load
+
+    return await resonite_world_load(world_path)
 
 
 async def resonite_avatar_load_http(
     avatar_path: str, slot: int | None = None, parameters: dict[str, Any] | None = None
 ) -> dict[str, Any]:
     """Load avatar (HTTP version)."""
+    from .models import AvatarControlInput
     from .tools import avatar
 
-    return await avatar.resonite_avatar_load(avatar_path, slot, parameters)
+    return await avatar.resonite_avatar_load(
+        AvatarControlInput(avatar_id=avatar_path, slot=slot, parameters=parameters)
+    )
 
 
 async def resonite_parameter_set_http(
@@ -393,9 +416,12 @@ async def resonite_parameter_set_http(
 
 async def resonite_protoflux_execute_http(script_name: str, parameters: dict[str, Any] | None = None) -> dict[str, Any]:
     """Execute ProtoFlux script (HTTP version)."""
+    from .models import ProtoFluxScriptInput
     from .tools import avatar
 
-    return await avatar.resonite_protoflux_execute(script_name, parameters)
+    return await avatar.resonite_protoflux_execute(
+        ProtoFluxScriptInput(script_name=script_name, script_data=parameters)
+    )
 
 
 async def resonite_avatar_info_http() -> dict[str, Any]:
@@ -696,9 +722,7 @@ async def plugin_info_http(plugin_name: str | None = None) -> dict[str, Any]:
 
 
 async def resonite_gallery_list_http() -> dict[str, Any]:
-    """Scan the local screenshots directory and return discovered images,
-    supplemented with standard SOTA mock assets if empty.
-    """
+    """Scan the local screenshots directory and return the images found there."""
     import os
     import time
     from pathlib import Path
@@ -740,41 +764,5 @@ async def resonite_gallery_list_http() -> dict[str, Any]:
                     )
                 except Exception as e:
                     logger.warning(f"Failed to read stat for {filename}: {e}")
-
-    if not items:
-        items = [
-            {
-                "url": "https://images.unsplash.com/photo-1593508512255-86ab42a8e620?q=80&w=600&auto=format&fit=crop",
-                "title": "Resonite Nexus Hub",
-                "category": "In-Resonite",
-                "date": "2026-07-20",
-                "size": "245.2 KB",
-                "is_local": False,
-            },
-            {
-                "url": "https://images.unsplash.com/photo-1617396900799-f4ec2b43c7ae?q=80&w=600&auto=format&fit=crop",
-                "title": "Avatar Customization Room",
-                "category": "Avatars",
-                "date": "2026-07-19",
-                "size": "189.4 KB",
-                "is_local": False,
-            },
-            {
-                "url": "https://images.unsplash.com/photo-1614741118887-7a4ee193a5fa?q=80&w=600&auto=format&fit=crop",
-                "title": "ProtoFlux Logic Board",
-                "category": "Webapp",
-                "date": "2026-07-18",
-                "size": "312.0 KB",
-                "is_local": False,
-            },
-            {
-                "url": "https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=600&auto=format&fit=crop",
-                "title": "Dashboard Telemetry Monitoring",
-                "category": "Webapp",
-                "date": "2026-07-17",
-                "size": "154.6 KB",
-                "is_local": False,
-            },
-        ]
 
     return {"status": "success", "count": len(items), "items": items}

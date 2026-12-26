@@ -49,8 +49,8 @@ async def detect_local_llms() -> list[LLMSubstrate]:
                             url=OLLAMA_URL,
                         )
                     )
-    except (httpx.ConnectError, httpx.TimeoutException):
-        pass
+    except (httpx.HTTPError, ValueError) as exc:
+        logger.debug("Ollama probe failed: %s", exc)
 
     # Check LM Studio
     try:
@@ -76,10 +76,28 @@ async def detect_local_llms() -> list[LLMSubstrate]:
                             url=LM_STUDIO_URL,
                         )
                     )
-    except (httpx.ConnectError, httpx.TimeoutException):
-        pass
+    except (httpx.HTTPError, ValueError) as exc:
+        logger.debug("LM Studio probe failed: %s", exc)
 
     return found
+
+
+async def list_local_models() -> dict[str, list[dict[str, str]]]:
+    """Every installed model per local provider; an unreachable provider is an empty list."""
+    models: dict[str, list[dict[str, str]]] = {"ollama": [], "lm_studio": []}
+    probes = (
+        ("ollama", f"{OLLAMA_URL}/api/tags", "models", "name"),
+        ("lm_studio", f"{LM_STUDIO_URL}/v1/models", "data", "id"),
+    )
+    async with httpx.AsyncClient(timeout=2.0) as client:
+        for provider, url, list_key, name_key in probes:
+            try:
+                resp = await client.get(url)
+                resp.raise_for_status()
+                models[provider] = [{"name": m[name_key]} for m in resp.json().get(list_key, [])]
+            except (httpx.HTTPError, ValueError, KeyError) as exc:
+                logger.debug("%s model listing failed: %s", provider, exc)
+    return models
 
 
 async def synthesize_answer(prompt: str, context: str, substrate: LLMSubstrate) -> str:

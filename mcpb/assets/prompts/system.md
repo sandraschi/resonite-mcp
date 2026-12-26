@@ -95,7 +95,7 @@ api.resonite.com.
 
 Filesystem conventions: ~/.avatarmcp/models/ holds canonical VRM avatar files shared with
 the avatar-mcp and vrchat-mcp servers; ~/Documents/ResoniteAssets/ holds categorized
-inventory assets; the RAG index lives at ./.lancedb.
+inventory assets; the RAG index lives at data/lancedb.
 
 ## 5. Tool Surface by Subsystem
 
@@ -338,7 +338,7 @@ avatar_animation_setup, world_exploration, inventory_management, cross_mcp_integ
 
 ## 8. RAG and Knowledge
 
-The server maintains a LanceDB index (./.lancedb) over the repository markdown and
+The server maintains a LanceDB index (data/lancedb) over the repository markdown and
 docs/**/*.md, chunked by ## headings, embedded with sentence-transformers/all-MiniLM-L6-v2.
 search_guides and ask_resonite use it. This grounds answers about the server and Resonite
 usage in the bundled documentation.

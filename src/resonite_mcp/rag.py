@@ -6,6 +6,8 @@ import lancedb
 from lancedb.embeddings import get_registry
 from lancedb.pydantic import LanceModel, Vector
 
+from .data_dir import data_dir
+
 logger = logging.getLogger(__name__)
 
 # Configure LanceDB and embeddings
@@ -22,21 +24,27 @@ class GuideChunk(LanceModel):
 
 
 class ResoniteRAG:
-    def __init__(self, db_path: str = "./.lancedb"):
-        self.db_path = db_path
-        self.db = lancedb.connect(db_path)
+    def __init__(self, db_path: str | None = None):
+        # Generated data: keep it out of git, whose line-ending rules corrupt the binary index.
+        self.db_path = db_path or str(data_dir() / "lancedb")
+        self.db = lancedb.connect(self.db_path)
         self.table_name = "resonite_guides"
         self.table = None
 
     async def initialize(self, force_reindex: bool = False):
         """Initialize the database and index guides if necessary."""
         if self.table_name in self.db.table_names() and not force_reindex:
-            self.table = self.db.open_table(self.table_name)
-            logger.info(f"Connected to existing LanceDB table: {self.table_name}")
-            return
+            try:
+                self.table = self.db.open_table(self.table_name)
+                logger.info(f"Connected to existing LanceDB table: {self.table_name}")
+                return
+            except Exception as exc:
+                logger.warning("Guide index unreadable, rebuilding it: %s", exc)
 
         logger.info("Indexing Resonite guides...")
         data = self._load_guides()
+        if not data:
+            raise FileNotFoundError("No guide files found to index")
         self.table = self.db.create_table(self.table_name, schema=GuideChunk, mode="overwrite")
         self.table.add(data)
         logger.info(f"Indexed {len(data)} chunks from guides.")

@@ -5,6 +5,7 @@ slot/component CRUD, member read/write, sync method calls, reflection,
 and batching. Wire format verified against upstream 0.13.1.
 """
 
+import importlib
 import logging
 from typing import Any
 
@@ -21,9 +22,11 @@ logger = logging.getLogger(__name__)
 
 async def get_client():
     """Helper to get the initialized ResoniteLink client."""
-    from .. import server as server_mod
+    # Not `from .. import server`: the package re-exports the FastMCP instance
+    # under that name, so attributes set on it are invisible to the module.
+    server_mod = importlib.import_module("resonite_mcp.server")
 
-    if not hasattr(server_mod, "resonite_link_client") or server_mod.resonite_link_client is None:
+    if server_mod.resonite_link_client is None:
         from ..resonite_link import ResoniteLinkClient
 
         server_mod.resonite_link_client = ResoniteLinkClient()

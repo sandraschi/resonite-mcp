@@ -315,6 +315,8 @@ async def health_check() -> dict[str, Any]:
         {"status": "success", "message": str, "version": str, "agent_lab_phase": int,
         "plugins_loaded": list[str], "osc_connected": bool, "resonite_link_connected": bool,
         "rag_engine_active": bool, "llm_substrate": str ("none" when no local LLM),
+        osc_connected means at least one local OSC listener is open, not that Resonite answers.
+        rag_engine_active is false until the guide index has been opened (first search opens it).
         "resonite_installed": bool, "resonite_running": bool}.
         resonite_installed/resonite_running are false on non-Windows hosts by design.
 
@@ -324,19 +326,25 @@ async def health_check() -> dict[str, Any]:
           (steam://rungameid/2519830); llm_substrate="none" -> ask_resonite still works but
           returns raw passages instead of synthesized answers.
     """
+    from . import __version__
+    from .tools.osc import osc_servers
+
     installed = is_resonite_installed()
     running = await asyncio.to_thread(is_resonite_running)
+    substrate = await get_best_substrate()
+    # Look the module up instead of importing it: importing loads the embedding model.
+    rag_engine = getattr(sys.modules.get("resonite_mcp.rag"), "rag_engine", None)
 
     return {
         "status": "success",
         "message": "Resonite MCP server is healthy",
-        "version": "0.8.0",
-        "agent_lab_phase": 4,
+        "version": __version__,
+        "agent_lab_phase": 6,
         "plugins_loaded": list(plugin_manager.loaded_plugins.keys()) if plugin_manager else [],
-        "osc_connected": True,
+        "osc_connected": bool(osc_servers),
         "resonite_link_connected": resonite_link_client.running if resonite_link_client else False,
-        "rag_engine_active": True,
-        "llm_substrate": (await get_best_substrate()).name if await get_best_substrate() else "none",
+        "rag_engine_active": rag_engine is not None and rag_engine.table is not None,
+        "llm_substrate": substrate.name if substrate else "none",
         "resonite_installed": installed,
         "resonite_running": running,
     }
@@ -347,13 +355,13 @@ async def agentic_plan_execute(
     goal: str,
     ctx: Context = None,
 ) -> dict[str, Any]:
-    """Plan and execute a multi-step Resonite task using LLM reasoning.
+    """Draft a plan and a suggested first tool call for a multi-step Resonite task.
 
-    Uses FastMCP 3.2+ ctx.sample() to autonomously plan and execute
-    complex Resonite workflows (avatar setup, world loading, asset import).
+    PLANNING ONLY: despite the name, this calls no Resonite tools. It uses ctx.sample() to write
+    the plan; the caller must run the steps.
 
     ## Return Format
-    {"success": bool, "message": str, "data": {"plan": str, "reasoning": str}}
+    {"success": bool, "message": str, "data": {"plan": str, "reasoning": str, "executed": false}}
 
     ## Examples
     agentic_plan_execute("Load the TutorialWorld and set up my avatar")
@@ -377,8 +385,9 @@ async def agentic_plan_execute(
 
         return {
             "success": True,
-            "message": f"Agentic plan generated and executed for: {goal[:80]}",
+            "message": f"Plan drafted, nothing was run: {goal[:80]}",
             "data": {
+                "executed": False,
                 "goal": goal,
                 "plan": plan,
                 "reasoning": result.get("reasoning", ""),

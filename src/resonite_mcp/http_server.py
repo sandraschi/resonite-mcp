@@ -2,7 +2,9 @@
 """HTTP server for Resonite MCP - FastAPI interface for web-based control."""
 
 # --- HEALTH_ENDPOINT_STANDARD (mcp-central-docs/standards/HEALTH_ENDPOINT_STANDARD.md) ---
+import asyncio
 import datetime
+import importlib
 import logging
 
 # Functions will be imported inside endpoints to avoid tool wrapping
@@ -321,9 +323,7 @@ async def api_diagnostics() -> dict[str, Any]:
     try:
         from .server import server as _mcp_server
 
-        mgr = getattr(_mcp_server, "_tool_manager", None)
-        raw = getattr(mgr, "_tools", None) or {}
-        tools = sorted(raw.keys())
+        tools = sorted(tool.name for tool in await _mcp_server.list_tools())
     except Exception:
         logger.exception("diagnostics: MCP tool listing failed")
     return {
@@ -463,6 +463,8 @@ async def launch_app(request: FleetLaunchRequest) -> FleetLaunchResponse:
             creationflags=subprocess.CREATE_NEW_CONSOLE,
         )
         return FleetLaunchResponse(success=True, message=f"Launched {path.name} successfully")
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Failed to launch {path.name}: {e}")
         raise HTTPException(status_code=500, detail=str(e)) from e
@@ -498,6 +500,8 @@ async def get_osc_status():
             results.append(stats)
 
         return {"status": "success", "servers": results}
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"OSC status failed: {e}")
         raise HTTPException(status_code=500, detail=str(e)) from e
@@ -513,6 +517,8 @@ async def send_osc_message_route(request: OSCMessageRequest):
         if result["status"] == "error":
             raise HTTPException(status_code=400, detail=result["message"])
         return result
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"OSC send failed: {e}")
         raise HTTPException(status_code=500, detail=str(e)) from e
@@ -528,6 +534,8 @@ async def start_osc_server_endpoint(request: OSCServerRequest):
         if result["status"] == "error":
             raise HTTPException(status_code=400, detail=result["message"])
         return result
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"OSC server start failed: {e}")
         raise HTTPException(status_code=500, detail=str(e)) from e
@@ -543,6 +551,8 @@ async def stop_osc_server_endpoint(request: OSCServerStopRequest):
         if result["status"] == "error":
             raise HTTPException(status_code=400, detail=result["message"])
         return result
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"OSC server stop failed: {e}")
         raise HTTPException(status_code=500, detail=str(e)) from e
@@ -561,6 +571,8 @@ async def get_received_messages_endpoint(
 
         result = await get_received_messages_http(port, address_pattern, max_age_seconds, limit)
         return result
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Get received messages failed: {e}")
         raise HTTPException(status_code=500, detail=str(e)) from e
@@ -574,6 +586,8 @@ async def clear_osc_buffer_endpoint(port: int):
 
         result = await clear_osc_message_buffer_http(port)
         return result
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Clear OSC buffer failed: {e}")
         raise HTTPException(status_code=500, detail=str(e)) from e
@@ -590,6 +604,8 @@ async def start_resonite_session(request: ResoniteSessionRequest):
         if result["status"] == "error":
             raise HTTPException(status_code=400, detail=result["message"])
         return result
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Session start failed: {e}")
         raise HTTPException(status_code=500, detail=str(e)) from e
@@ -605,6 +621,8 @@ async def get_session_status():
         if result.get("status") == "error":
             raise HTTPException(status_code=400, detail=result.get("message", "Unknown error"))
         return result
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Session status failed: {e}")
         raise HTTPException(status_code=500, detail=str(e)) from e
@@ -620,6 +638,8 @@ async def load_avatar(request: AvatarLoadRequest):
         if result["status"] == "error":
             raise HTTPException(status_code=400, detail=result["message"])
         return result
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Avatar load failed: {e}")
         raise HTTPException(status_code=500, detail=str(e)) from e
@@ -633,6 +653,8 @@ async def get_avatar_info():
 
         result = await resonite_avatar_info_http()
         return result
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Avatar info failed: {e}")
         raise HTTPException(status_code=500, detail=str(e)) from e
@@ -648,6 +670,8 @@ async def set_parameter(request: ParameterSetRequest):
         if result["status"] == "error":
             raise HTTPException(status_code=400, detail=result["message"])
         return result
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Parameter set failed: {e}")
         raise HTTPException(status_code=500, detail=str(e)) from e
@@ -661,6 +685,8 @@ async def reset_avatar_pose():
 
         result = await resonite_avatar_reset_pose_http()
         return result
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Reset pose failed: {e}")
         raise HTTPException(status_code=500, detail=str(e)) from e
@@ -674,6 +700,8 @@ async def set_avatar_locomotion(request: AvatarLocomotionRequest):
 
         result = await resonite_avatar_locomotion_http(request.type)
         return result
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Locomotion set failed: {e}")
         raise HTTPException(status_code=500, detail=str(e)) from e
@@ -687,6 +715,8 @@ async def kill_avatar_sequences():
 
         result = await resonite_avatar_kill_sequences_http()
         return result
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Kill sequences failed: {e}")
         raise HTTPException(status_code=500, detail=str(e)) from e
@@ -702,6 +732,8 @@ async def execute_protoflux(request: ProtoFluxExecuteRequest):
         if result["status"] == "error":
             raise HTTPException(status_code=400, detail=result["message"])
         return result
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"ProtoFlux execution failed: {e}")
         raise HTTPException(status_code=500, detail=str(e)) from e
@@ -717,6 +749,8 @@ async def load_world(world_path: str):
         if result["status"] == "error":
             raise HTTPException(status_code=400, detail=result["message"])
         return result
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"World load failed: {e}")
         raise HTTPException(status_code=500, detail=str(e)) from e
@@ -732,6 +766,8 @@ async def end_session():
         if result["status"] == "error":
             raise HTTPException(status_code=400, detail=result["message"])
         return result
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Session end failed: {e}")
         raise HTTPException(status_code=500, detail=str(e)) from e
@@ -835,6 +871,27 @@ async def get_system_api():
     return {"tools": out, "count": len(out)}
 
 
+@app.get("/api/search")
+async def search_guides_api(q: str = Query(..., min_length=1), limit: int = Query(5, ge=1, le=20)):
+    """Semantic search over the bundled guides, for the webapp search page."""
+    from . import http_functions
+
+    try:
+        results = await http_functions.guide_search(q, limit)
+    except Exception as exc:
+        logger.error(f"Guide search failed: {exc}")
+        raise HTTPException(status_code=503, detail=f"Guide search unavailable: {exc}") from exc
+    return {"results": results, "count": len(results)}
+
+
+@app.get("/api/llm/providers")
+async def llm_providers_api():
+    """Installed local models per provider, for the settings and chat pages."""
+    from . import llm
+
+    return await llm.list_local_models()
+
+
 @app.get("/api/llm-discovery")
 async def discover_llms_api():
     """Detect local LLM providers (Ollama / LM Studio / LiteLLM)."""
@@ -908,6 +965,8 @@ async def list_inventory(
         if result["status"] == "error":
             raise HTTPException(status_code=400, detail=result["message"])
         return result
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Inventory list failed: {e}")
         raise HTTPException(status_code=500, detail=str(e)) from e
@@ -923,6 +982,8 @@ async def search_inventory(query: str, item_type: str | None = None):
         if result["status"] == "error":
             raise HTTPException(status_code=400, detail=result["message"])
         return result
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Inventory search failed: {e}")
         raise HTTPException(status_code=500, detail=str(e)) from e
@@ -938,6 +999,8 @@ async def spawn_inventory_item(request: InventorySpawnRequest):
         if result["status"] == "error":
             raise HTTPException(status_code=400, detail=result["message"])
         return result
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Inventory spawn failed: {e}")
         raise HTTPException(status_code=500, detail=str(e)) from e
@@ -959,52 +1022,27 @@ async def upload_inventory_item(request: InventoryUploadRequest):
         if result["status"] == "error":
             raise HTTPException(status_code=400, detail=result["message"])
         return result
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Inventory upload failed: {e}")
         raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @app.post("/api/resonite/inventory/upload-file")
-async def upload_inventory_file(
-    file: UploadFile = File(...),
-    item_name: str | None = Form(None),
-    item_type: str = Form("item"),
-    description: str | None = Form(None),
-    is_public: bool = Form(False),
-):
-    """Browser file upload: buffer multipart to temp, then run the real inventory upload.
+async def upload_inventory_file(file: UploadFile = File(...)):
+    """Refuse honestly: there is no working path from a browser upload to the Resonite inventory.
 
-    The JSON /upload route needs a server-local path, which a browser can't
-    supply -- this endpoint bridges that gap for the webapp Upload buttons.
+    The old version sent a temp path over OSC and deleted the file straight away, so not even a
+    custom in-world receiver could have read it.
     """
-    from .http_functions import resonite_inventory_upload_http
-
-    tmp_path: str | None = None
-    try:
-        suffix = Path(file.filename or "upload").suffix
-        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as buf:
-            tmp_path = buf.name
-            while True:
-                chunk = await file.read(1024 * 1024)
-                if not chunk:
-                    break
-                buf.write(chunk)
-        return await resonite_inventory_upload_http(
-            tmp_path,
-            item_name or (file.filename or "upload"),
-            item_type,
-            description,
-            is_public,
-        )
-    except Exception as e:
-        logger.error(f"Inventory file upload failed: {e}")
-        raise HTTPException(status_code=500, detail=str(e)) from e
-    finally:
-        if tmp_path:
-            try:
-                Path(tmp_path).unlink(missing_ok=True)
-            except Exception:
-                logger.debug("tmp upload cleanup failed for %s", tmp_path, exc_info=True)
+    raise HTTPException(
+        status_code=501,
+        detail=(
+            f"Upload of {file.filename or 'file'} is not implemented: Resonite has no inventory upload over OSC "
+            "or ResoniteLink. Drag the file into the Resonite window, then save it to your inventory there."
+        ),
+    )
 
 
 class WorldBuildRequest(BaseModel):
@@ -1111,6 +1149,8 @@ async def delete_inventory_item(request: InventoryDeleteRequest):
         if result["status"] == "error":
             raise HTTPException(status_code=400, detail=result["message"])
         return result
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Inventory delete failed: {e}")
         raise HTTPException(status_code=500, detail=str(e)) from e
@@ -1126,6 +1166,8 @@ async def share_inventory_item(request: InventoryShareRequest):
         if result["status"] == "error":
             raise HTTPException(status_code=400, detail=result["message"])
         return result
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Inventory share failed: {e}")
         raise HTTPException(status_code=500, detail=str(e)) from e
@@ -1141,6 +1183,8 @@ async def get_inventory_item_info(item_id: str):
         if result["status"] == "error":
             raise HTTPException(status_code=400, detail=result["message"])
         return result
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Inventory info failed: {e}")
         raise HTTPException(status_code=500, detail=str(e)) from e
@@ -1156,6 +1200,8 @@ async def get_resonite_gallery():
         if result["status"] == "error":
             raise HTTPException(status_code=400, detail=result["message"])
         return result
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Gallery retrieval failed: {e}")
         raise HTTPException(status_code=500, detail=str(e)) from e
@@ -1172,6 +1218,8 @@ async def list_plugins():
         if result["status"] == "error":
             raise HTTPException(status_code=400, detail=result["message"])
         return result
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Plugin list failed: {e}")
         raise HTTPException(status_code=500, detail=str(e)) from e
@@ -1187,6 +1235,8 @@ async def discover_plugins():
         if result["status"] == "error":
             raise HTTPException(status_code=400, detail=result["message"])
         return result
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Plugin discover failed: {e}")
         raise HTTPException(status_code=500, detail=str(e)) from e
@@ -1202,6 +1252,8 @@ async def load_plugin_endpoint(request: PluginLoadRequest):
         if result["status"] == "error":
             raise HTTPException(status_code=400, detail=result["message"])
         return result
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Plugin load failed: {e}")
         raise HTTPException(status_code=500, detail=str(e)) from e
@@ -1217,6 +1269,8 @@ async def unload_plugin_endpoint(request: PluginUnloadRequest):
         if result["status"] == "error":
             raise HTTPException(status_code=400, detail=result["message"])
         return result
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Plugin unload failed: {e}")
         raise HTTPException(status_code=500, detail=str(e)) from e
@@ -1232,6 +1286,8 @@ async def reload_plugin_endpoint(request: PluginReloadRequest):
         if result["status"] == "error":
             raise HTTPException(status_code=400, detail=result["message"])
         return result
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Plugin reload failed: {e}")
         raise HTTPException(status_code=500, detail=str(e)) from e
@@ -1247,6 +1303,8 @@ async def get_plugin_info(plugin_name: str | None = None):
         if result["status"] == "error":
             raise HTTPException(status_code=400, detail=result["message"])
         return result
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Plugin info failed: {e}")
         raise HTTPException(status_code=500, detail=str(e)) from e
@@ -1303,7 +1361,25 @@ class RLReflectRequest(BaseModel):
 
 
 # Module-level state for the ResoniteLink client singleton
-_rl_state: dict[str, Any] = {"client": None}
+class _SharedLinkState:
+    """The one ResoniteLink client of this process, shared with the MCP tools (server.py owns it)."""
+
+    @staticmethod
+    def _owner() -> Any:
+        # `from . import server` would yield the FastMCP instance, not the module.
+        return importlib.import_module("resonite_mcp.server")
+
+    def get(self, _key: str = "client") -> Any:
+        return self._owner().resonite_link_client
+
+    def __getitem__(self, _key: str) -> Any:
+        return self.get()
+
+    def __setitem__(self, _key: str, client: Any) -> None:
+        self._owner().resonite_link_client = client
+
+
+_rl_state = _SharedLinkState()
 
 
 # Singleton client accessor
@@ -1944,9 +2020,9 @@ async def control_move(req: ControlMoveRequest):
         # Set MoveX (X-axis joystick)
         await resonite_parameter_set("MoveX", req.x)
         # Set MoveY (Y-axis joystick)
-        await resonite_parameter_set("MoveY", req.y)
+        result = await resonite_parameter_set("MoveY", req.y)
 
-        return {"status": "ok", "x": req.x, "y": req.y}
+        return {**result, "x": req.x, "y": req.y}
     except Exception as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -1964,9 +2040,9 @@ async def control_view(req: ControlViewRequest):
         # If 'toggle', we might need to read the current state first,
         # but for now we'll assume the frontend tracks it or we just set specific values.
         val = 1.0 if req.view_type == "third-person" else 0.0
-        await resonite_parameter_set("ThirdPerson", val)
+        result = await resonite_parameter_set("ThirdPerson", val)
 
-        return {"status": "ok", "view_type": req.view_type}
+        return {**result, "view_type": req.view_type}
     except Exception as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -1991,7 +2067,12 @@ async def world_map_data():
         return {"status": "ok", "nodes": nodes, "connected": True}
     except Exception as exc:
         logger.error(f"Map data fetch failed: {exc}")
-        return {"status": "error", "message": f"Could not fetch map data: {exc}"}
+        return {
+            "status": "error",
+            "nodes": [],
+            "connected": client.connected,
+            "message": f"Could not fetch map data: {exc}",
+        }
 
 
 # ---------------------------------------------------------------------------
@@ -2005,25 +2086,28 @@ _worldlabs_osc_server: Any = None
 async def start_worldlabs_listener() -> dict:
     """Start an OSC server that listens for /worldlabs/import messages.
 
-    When Resonite sends an OSC message to this server, it automatically
-    triggers the import pipeline (download → ResoniteLink → confirm).
+    An incoming message downloads the splat and announces it over OSC. It cannot import the file
+    into the world: ResoniteLink has no file import.
     """
     global _worldlabs_osc_server
+    if _worldlabs_osc_server:
+        return {"status": "ok", "port": 9001, "address": "/worldlabs/import"}
     try:
-        from pythonosc import dispatchers, osc_server
+        from pythonosc import dispatcher as osc_dispatcher
+        from pythonosc import osc_server
 
         from .tools.integrations import resonite_import_worldlabs_url
 
-        dispatcher = dispatchers.Dispatcher()
-        dispatcher.map("/worldlabs/import", lambda *args: None)
+        dispatcher = osc_dispatcher.Dispatcher()
 
-        async def handle_import(address: str, *values: Any):
+        # Runs on the OSC server's own thread, so it drives its own event loop.
+        def handle_import(address: str, *values: Any):
             splat_url = str(values[0]) if len(values) > 0 else ""
             mesh_url = str(values[1]) if len(values) > 1 else ""
             world_name = str(values[2]) if len(values) > 2 else "Imported"
             logger.info(f"OSC /worldlabs/import: {world_name}")
             try:
-                await resonite_import_worldlabs_url(splat_url, mesh_url, world_name)
+                asyncio.run(resonite_import_worldlabs_url(splat_url, mesh_url, world_name))
             except Exception as e:
                 logger.error(f"Auto-import failed: {e}")
 
@@ -2048,6 +2132,7 @@ async def stop_worldlabs_listener() -> dict:
     global _worldlabs_osc_server
     if _worldlabs_osc_server:
         _worldlabs_osc_server.shutdown()
+        _worldlabs_osc_server.server_close()
         _worldlabs_osc_server = None
     return {"status": "ok"}
 
