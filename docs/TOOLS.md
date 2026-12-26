@@ -41,17 +41,20 @@ for the capability table and live-verification record).
 - `resonite_session_start(session_name?, world_path?, avatar_slot?)`
 - `resonite_session_status()`
 - `resonite_session_end()`
-- `resonite_world_load(world_path)`
+- `resonite_world_load(world_path)` -- for `resrec:///` and `ressession:///` links it returns
+  `not_implemented` plus an `open_url` to click; other paths are sent over OSC
 
 ## Avatar Control (3 tools)
+All three return `sent_unconfirmed`: they need an `OSC_Receiver` you built in-world.
 - `resonite_avatar_load(avatar_path, slot?, parameters?)`
 - `resonite_parameter_set(parameter_name, value, avatar_slot?)`
 - `resonite_protoflux_execute(script_name, parameters?)`
 
 ## Inventory Management (7 tools)
 `resonite_inventory_list / search / spawn / upload / delete / share / info` —
-adapter modes mock/live/auto via `RESONITE_INVENTORY_MODE` (v1.0.0), plus
-`inventory_status`.
+need a custom in-world OSC responder; spawn/upload/delete/share return
+`sent_unconfirmed`. Plus `inventory_status`, which uses a mock catalog only with
+`RESONITE_INVENTORY_MODE=mock` (it no longer falls back to it silently).
 
 ## OSC Communication (8 tools)
 `send_osc`, `start_osc_server`, `stop_osc_server`, `get_received_messages`,
@@ -86,10 +89,9 @@ New since the inventory above — all live-verified:
   (BoxMesh + MeshRenderer + PBS_Metallic, colliders on shell, grabbable
   furniture, lights on lamps) over ResoniteLink. Requires a live link
   connection (503 otherwise); per-piece slot IDs in the response.
-- `POST /api/resonite/inventory/upload-file` — multipart bridge for the
-  webapp Upload buttons: buffers the browser file to temp, then runs the
-  real inventory upload. (The JSON `/upload` route needs a server-local
-  path, which a browser can't supply.)
+- `POST /api/resonite/inventory/upload-file` - answers 501 not implemented:
+  Resonite has no inventory upload over OSC or ResoniteLink. Drag the file
+  into Resonite instead.
 - `GET /api/apps`, `GET /api/apps/health`, `POST /api/apps/ensure` —
   fleet Apps hub (`src/resonite_mcp/services/`), vendored 2026-09-20:
   registry entries with webapp ports, health-dot proxy, click-to-open.
@@ -111,8 +113,8 @@ await resonite_link_connect(host="localhost", port=sessions[0]["linkPort"])
 
 # Session + avatar (legacy tools)
 await resonite_session_start(session_name="MySession")
-await resonite_world_load("resonite://TutorialWorld")
-await resonite_avatar_load("resonite://DefaultAvatar", slot=0)
+await resonite_world_load("resrec:///U-Owner/R-record-id")  # returns open_url to click
+await resonite_avatar_load("my-avatar", slot=0)  # needs your own OSC receiver
 await resonite_parameter_set("Happy", 0.8)
 
 # OSC parameter streaming
@@ -121,7 +123,7 @@ await send_osc("127.0.0.1", 9000, "/avatar/parameters/CustomParam", [0.75])
 
 ## HTTP API
 
-HTTP mode: `resonite-mcp --host 127.0.0.1 --port 8000` → interactive docs at
+HTTP mode: `resonite-mcp --host 127.0.0.1 --port 10979` → interactive docs at
 `/docs`. Endpoint families: `/rl/*` (ResoniteLink incl. `GET /rl/discover`),
 `/osc/*`, `/resonite/session|avatar|world|inventory/*`, `/plugins/*`,
 `POST /api/v1/tool` (Agent Lab bridge), `/metrics` (Prometheus), `/health`.

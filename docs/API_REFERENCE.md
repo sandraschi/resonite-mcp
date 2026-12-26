@@ -190,11 +190,11 @@ await resonite_avatar_load(avatar_path, slot=None, parameters=None)
 ```
 
 **Parameters:**
-- `avatar_path` (str): Path to avatar (resonite://, inventory://, file://)
+- `avatar_path` (str): Any value your in-world OSC receiver understands
 - `slot` (int, optional): Avatar slot (0-7)
 - `parameters` (Dict[str, Any], optional): Initial parameter values
 
-**Returns:** Dict with avatar loading status
+**Returns:** `sent_unconfirmed` when the OSC message left this PC. That is not proof of any effect.
 
 ### resonite_parameter_set
 
@@ -209,7 +209,7 @@ await resonite_parameter_set(parameter_name, value, avatar_slot=None)
 - `value` (float): Parameter value (0.0 to 1.0)
 - `avatar_slot` (int, optional): Specific avatar slot
 
-**Returns:** Dict with parameter setting status
+**Returns:** `sent_unconfirmed` when the OSC message left this PC. That is not proof of any effect.
 
 ## World Management
 
@@ -224,9 +224,9 @@ await resonite_world_load(world_path)
 ```
 
 **Parameters:**
-- `world_path` (str): Path to world (resonite://, inventory://, file://)
+- `world_path` (str): `resrec:///` or `ressession:///` link, or a path your OSC receiver understands
 
-**Returns:** Dict with world loading status
+**Returns:** `not_implemented` with an `open_url` for real Resonite links, otherwise `sent_unconfirmed` when the OSC message left this PC. That is not proof of any effect.
 
 ## ProtoFlux Scripting
 
@@ -244,7 +244,7 @@ await resonite_protoflux_execute(script_name, parameters=None)
 - `script_name` (str): Name of the script to execute
 - `parameters` (Dict[str, Any], optional): Script parameters
 
-**Returns:** Dict with execution status
+**Returns:** `sent_unconfirmed` when the OSC message left this PC. That is not proof of any effect.
 
 ## Inventory Management
 
@@ -294,7 +294,7 @@ await resonite_inventory_spawn(item_id, position=None, rotation=None, scale=None
 - `rotation` (List[float], optional): Spawn rotation quaternion
 - `scale` (List[float], optional): Spawn scale [x, y, z]
 
-**Returns:** Dict with spawn operation status
+**Returns:** `sent_unconfirmed` when the OSC message left this PC. That is not proof of any effect.
 
 ### resonite_inventory_upload
 
@@ -311,7 +311,7 @@ await resonite_inventory_upload(item_path, item_name, item_type, description=Non
 - `description` (str, optional): Item description
 - `is_public` (bool): Whether item is publicly accessible
 
-**Returns:** Dict with upload status
+**Returns:** `sent_unconfirmed` when the OSC message left this PC. That is not proof of any effect.
 
 ### resonite_inventory_delete
 
@@ -325,7 +325,7 @@ await resonite_inventory_delete(item_id, confirm_deletion=True)
 - `item_id` (str): Item to delete
 - `confirm_deletion` (bool): Safety confirmation
 
-**Returns:** Dict with deletion status
+**Returns:** `sent_unconfirmed` when the OSC message left this PC. That is not proof of any effect.
 
 ### resonite_inventory_share
 
@@ -340,7 +340,7 @@ await resonite_inventory_share(item_id, share_with, permission_level="read")
 - `share_with` (str): Username to share with
 - `permission_level` (str): Permission level (read, write, admin)
 
-**Returns:** Dict with sharing status
+**Returns:** `sent_unconfirmed` when the OSC message left this PC. That is not proof of any effect.
 
 ### resonite_inventory_info
 

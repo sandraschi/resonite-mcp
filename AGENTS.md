@@ -28,16 +28,18 @@ uv run python -m resonite_mcp --port 10979
 
 - **OSC** (8 tools): send/receive/monitor OSC messages
 - **Session** (4 tools): start/stop worlds and sessions
-- **Avatar** (3 tools): load avatars, set parameters, execute ProtoFlux
+- **Avatar** (3 tools): send avatar load, parameter and ProtoFlux trigger messages (unconfirmed)
 - **Inventory** (7 tools): list/search/spawn/upload/delete/share items
 - **Plugin** (6 tools): load/unload/discover plugins
 - **REST API** (6 tools): Resonite cloud API bridge
 - **ResoniteLink** (4 tools): WebSocket world manipulation
 - **System** (2 tools): help, status
-- **Integrations** (3 tools): WorldLabs/Blender/Unity asset import
+- **Integrations** (3 tools): WorldLabs/Blender/Unity asset fetch (no in-world import)
 - **Agentic** (1+): plan/execute/reason via ctx.sample()
 
-Total: ~44 tools + 5 prompt templates
+Total: 86 tools + 5 prompt templates (the counts above predate the newer modules; `GET /api/system` lists all)
+
+OSC tools return `sent_unconfirmed`: Resonite has no built-in OSC endpoints, so never report the effect as done.
 
 ## Key Environment Variables
 
@@ -53,7 +55,7 @@ Total: ~44 tools + 5 prompt templates
 ## Agentic Features (FastMCP 3.2+)
 
 - `--agentic` CLI flag enables CodeMode BM25 skill discovery
-- `agentic_plan_execute()` uses `ctx.sample()` for autonomous multi-step reasoning
+- `agentic_plan_execute()` uses `ctx.sample()` to draft a plan; it runs no tools
 - 5 prompt templates for common workflows: session setup, avatar animation, world exploration, inventory management, cross-MCP integration
 
 ## Fleet Integration

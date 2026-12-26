@@ -5,6 +5,33 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [Unreleased] - 2026-12-26 - no more false successes
+
+### Changed
+- OSC commands (world, avatar, ProtoFlux, inventory, session start) now return `sent_unconfirmed` instead of
+  `success`: Resonite never confirms them. **Breaking** for callers that check for `success`.
+- `resonite_world_load` answers `resrec:///` and `ressession:///` links with a clickable `open_url`.
+- WorldLabs, Blender and Unity imports report the fetched file instead of claiming an import. Fleet import
+  steps now fail when nothing confirmed the import.
+- `inventory_status` no longer falls back to a mock catalog. Set `RESONITE_INVENTORY_MODE=mock` for that.
+- `agentic_plan_execute` says that it only plans.
+- Dashboard: Help, Settings, Sessions, Logs, Search, Chat and other offline pages open without Resonite running.
+
+### Fixed
+- `/api/search` and `/api/llm/providers` were missing, so Search and the model picker never worked.
+- Chat asked a route that does not exist and always reported Ollama as missing.
+- Avatar load and ProtoFlux routes returned 500 on every call; 400 errors were rewritten to 500.
+- `health_check` crashed when a local LLM server dropped the connection, and reported invented values.
+- The WorldLabs listener never started (wrong import) and would have ignored messages.
+- MCP tools and the dashboard API share one ResoniteLink client within a process.
+- Control joystick was rebuilt on every render, and a late update could keep the avatar moving after release.
+- Contacts copied an invalid session link; Sessions stayed on an empty page after filtering.
+
+### Removed
+- Invented marketplace items, stock photos in the gallery, dead Settings controls, the unused right joystick,
+  and scripting templates for an API that does not exist.
+- Browser inventory upload (it sent a path to a file it had already deleted); it now answers 501.
+
 ## [Unreleased] — 2026-10-10 — assfix audit + hardening
 
 ### Fixed

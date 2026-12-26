@@ -33,7 +33,7 @@ def avatar_animation_setup():
     parameter control with the available tools.
     """
     return (
-        "To animate a Resonite avatar via OSC:\n\n"
+        "To animate a Resonite avatar via OSC (needs an OSC_Receiver wired up on the avatar):\n\n"
         "1. Load your avatar via `resonite_avatar_load(slot=0)`\n"
         "2. Discover available parameters in your avatar\n"
         "3. Use `resonite_parameter_set(name='Happy', value=0.8)` for expressions\n"
@@ -53,7 +53,8 @@ def world_exploration():
     return (
         "Exploring a Resonite world:\n\n"
         "1. Discover public sessions via `resonite_rest_get_sessions()`\n"
-        "2. Load a world: `resonite_world_load(world_path='resonite://TutorialWorld')`\n"
+        "2. Get a link to a world or session: "
+        "`resonite_world_load(world_path='resrec:///U-Owner/R-record-id')`, then open its open_url\n"
         "3. Inspect the world slot hierarchy via ResoniteLink\n"
         "4. Use arcade-style controls for movement (`/api/control/move`)\n"
         "5. Import assets via WorldLabs integration\n\n"
@@ -69,7 +70,7 @@ def inventory_management():
     inventory items.
     """
     return (
-        "Resonite inventory management:\n\n"
+        "Resonite inventory management (needs a custom in-world OSC responder; results are unconfirmed):\n\n"
         "1. List items: `resonite_inventory_list()`\n"
         "2. Search: `resonite_inventory_search(query='avatar')`\n"
         "3. Spawn an item into the world: `resonite_inventory_spawn(item_id='...')`\n"

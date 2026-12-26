@@ -124,17 +124,17 @@ async def help(level: str = "basic", topic: str | None = None) -> str:
 ### Session Management
 - `resonite_session_start()` - Start new session
 - `resonite_session_status()` - Get session status
-- `resonite_world_load(path)` - Load world
+- `resonite_world_load(path)` - Get a clickable link for a world or session
 
 ### Avatar Control
-- `resonite_avatar_load(path)` - Load avatar
+- `resonite_avatar_load(path)` - Send an avatar load message (unconfirmed)
 - `resonite_parameter_set(name, value)` - Set parameter
 - `resonite_protoflux_execute(name)` - Run ProtoFlux script
 
 ### Inventory Management
 - `resonite_inventory_list()` - List inventory items
 - `resonite_inventory_search(query)` - Search inventory
-- `resonite_inventory_spawn(id)` - Spawn item in world
+- `resonite_inventory_spawn(id)` - Send a spawn message (unconfirmed)
 
 ### Plugin Management
 - `plugin_list()` - List all plugins
@@ -202,7 +202,7 @@ The server uses portmanteau organization for >15 tools:
 
 ```python
 # Basic avatar control
-await resonite_avatar_load("resonite://DefaultAvatar")
+await resonite_avatar_load("my-avatar")  # needs your own OSC receiver
 await resonite_parameter_set("Happy", 0.8)
 
 # OSC communication

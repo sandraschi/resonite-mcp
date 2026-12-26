@@ -108,10 +108,10 @@ export function Help() {
 									</span>
 								</li>
 								<li className="pl-2">
-									<span className="font-bold">Enable OSC</span>{" "}
+									<span className="font-bold">Set up OSC</span>{" "}
 									<span className="text-muted-foreground">
-										— Resonite Settings → Interface → OSC → Enable Input (port
-										9000), Enable Output (port 9001)
+										- optional. Add an OSC_Receiver component (port 9000) to
+										your world or avatar and wire up the addresses you want
 									</span>
 								</li>
 								<li className="pl-2">
@@ -177,7 +177,7 @@ export function Help() {
 								<Cpu className="h-4 w-4 text-purple-400" />
 								<p className="text-xs font-bold text-foreground">Tool Count</p>
 								<p className="text-[10px] text-muted-foreground">
-									65 tools across 12 modules
+									86 tools, listed on the Tools page
 									<br />
 									OSC, Session, Avatar, Inventory
 									<br />
@@ -960,15 +960,15 @@ export function Help() {
 						},
 						{
 							q: "How does OSC control work?",
-							a: "Resonite exposes an OSC interface on localhost:9000 (send) and :9001 (receive). The MCP server sends OSC messages to spawn items, trigger inventory operations, and control avatars. Enable OSC in Resonite Settings → Interface → OSC.",
+							a: "Resonite has no built-in OSC commands. You add an OSC_Receiver component in-world (set its port, for example 9000, and the handling user), attach OSC value components, and wire them to whatever should happen. This server only sends messages and gets no answer, so results read 'sent, not confirmed'.",
 						},
 						{
 							q: "What is ProtoFlux?",
-							a: "ProtoFlux is Resonite's visual scripting system. You can programmatically create and execute scripts via the resonite_protoflux_execute tool. See the ProtoFlux page or wiki.resonite.com/ProtoFlux for the full API reference.",
+							a: "ProtoFlux is Resonite's visual scripting system. resonite_protoflux_execute can trigger a graph you built, if it listens through an OSC_Receiver. See the ProtoFlux page or wiki.resonite.com/ProtoFlux for the full API reference.",
 						},
 						{
 							q: "How do I set up avatar control?",
-							a: "To use virtual joysticks: 1) Set up ProtoFlux nodes listening on /avatar/parameters/MoveX and /avatar/parameters/MoveY, 2) Drive your character controller velocity, 3) For perspective toggle, listen to /avatar/parameters/ThirdPerson. See the Control page for setup.",
+							a: "To use the virtual joystick: 1) Add an OSC_Receiver on port 9000 with values for /avatar/parameters/MoveX and /avatar/parameters/MoveY, 2) Drive your character controller velocity, 3) For perspective toggle, listen to /avatar/parameters/ThirdPerson. See the Control page for setup.",
 						},
 						{
 							q: "What is ResoniteLink and when should I use it?",
@@ -984,7 +984,7 @@ export function Help() {
 						},
 						{
 							q: "How do fleet integrations work?",
-							a: "The resonite_fleet tool pulls assets from other MCP servers (blender-mcp, gimp-mcp, inkscape-mcp, worldlabs-mcp) and imports them into Resonite. Use the Integrations page or call resonite_fleet directly with the desired operation.",
+							a: "The resonite_fleet tool pulls assets from other MCP servers (blender-mcp, gimp-mcp, inkscape-mcp, worldlabs-mcp) and stages them on this PC. Model files must be dragged into Resonite, because ResoniteLink has no file import. Use the Integrations page or call resonite_fleet directly with the desired operation.",
 						},
 					].map(({ q, a }) => (
 						<Card
