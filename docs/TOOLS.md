@@ -45,8 +45,11 @@ for the capability table and live-verification record).
   the same as `resonite_worlds("open")`; other paths are sent over OSC
 
 ## Worlds (1 tool)
-`resonite_worlds(operation, link?, query?, sort?, featured?, page?, page_size?)`
-- `search` -- published worlds; every word must match a whole tag. `sort`: visits, newest, updated, random
+`resonite_worlds(operation, link?, query?, sort?, featured?, live?, tag?, owner?, updated_within_days?, page?, page_size?)`
+- `search` -- full text over names, descriptions, tags and authors of all published worlds. Every word must
+  appear and matches from its start; `"in quotes"` is a phrase, `-word` excludes. `sort`: relevance, visits,
+  newest, updated, name, random. `live` keeps worlds with people in a public session now. The server holds a
+  copy of the catalog in memory and refreshes it hourly (`catalog_as_of`)
 - `wonderful` -- hand-picked beautiful worlds (`src/resonite_mcp/wonderful_worlds.json`) with live details
 - `get` -- one world by link
 - `open` -- open a world or join a session. **Starts Resonite on this PC.** Returns `sent_unconfirmed`

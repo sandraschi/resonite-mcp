@@ -8,8 +8,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [Unreleased] - 2026-12-26 - Worlds page, no more false successes
 
 ### Added
-- Worlds page: public world catalog (tag search, featured, sorting), a hand-picked "Wonderful Worlds" list,
-  Open and Join, favorites and history.
+- Worlds page: public world catalog with full-text search, sorting, filters and paging, a hand-picked
+  "Wonderful Worlds" list, Open and Join, favorites and history.
 - MCP tool `resonite_worlds` and `/api/worlds` routes for the same.
 - Join buttons on Sessions and Contacts.
 

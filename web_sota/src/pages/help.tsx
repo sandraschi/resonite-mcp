@@ -336,8 +336,9 @@ export function Help() {
 										</li>
 										<li>
 											<span className="font-bold text-white">Worlds Page:</span>{" "}
-											Search published worlds by tag, open them or join people
-											already there. No login needed.
+											Search all published worlds by name, description, tag or
+											author, open them or join people already there. No login
+											needed.
 										</li>
 										<li>
 											<span className="font-bold text-white">

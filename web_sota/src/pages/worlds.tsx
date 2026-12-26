@@ -7,6 +7,8 @@ import {
 import {
 	ChevronLeft,
 	ChevronRight,
+	ChevronsLeft,
+	ChevronsRight,
 	Compass,
 	ImageIcon,
 	Loader2,
@@ -14,8 +16,9 @@ import {
 	Search,
 	Star,
 	Users,
+	X,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { cn } from "@/common/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,6 +43,8 @@ interface WorldEntry {
 	/** Catalog only */
 	visits?: number;
 	tags?: string[];
+	description?: string;
+	updated_at?: string | null;
 	/** Wonderful only */
 	category?: string;
 	why?: string;
@@ -50,9 +55,27 @@ interface WorldEntry {
 
 interface CatalogPage {
 	worlds: WorldEntry[];
+	total: number;
 	page: number;
-	has_more: boolean;
+	pages: number;
+	catalog_size: number;
+	catalog_as_of: string;
 }
+
+/** Named like the query parameters of GET /api/worlds. */
+const NO_FILTERS = {
+	q: "",
+	sort: "relevance",
+	featured: false,
+	live: false,
+	tag: "",
+	owner: "",
+	updated_within_days: "0",
+	page_size: "24",
+};
+
+const SELECT =
+	"bg-background border border-border rounded-md h-10 px-3 text-sm text-foreground";
 
 interface WonderfulList {
 	checked_on: string;
@@ -88,20 +111,30 @@ export function Worlds() {
 	const [tab, setTab] = useState<Tab>("wonderful");
 	const [category, setCategory] = useState("all");
 	const [draft, setDraft] = useState("");
-	const [query, setQuery] = useState("");
-	const [sort, setSort] = useState("visits");
-	const [featured, setFeatured] = useState(false);
+	const [filters, setFilters] = useState(NO_FILTERS);
 	const [page, setPage] = useState(1);
 	const [link, setLink] = useState("");
 
+	const update = (patch: Partial<typeof NO_FILTERS>) => {
+		setPage(1);
+		setFilters((f) => ({ ...f, ...patch }));
+	};
+	const filtered =
+		filters.q ||
+		filters.tag ||
+		filters.owner ||
+		filters.live ||
+		filters.featured ||
+		filters.updated_within_days !== "0";
+
 	const catalog = useQuery({
-		queryKey: ["worlds", query, sort, featured, page],
+		queryKey: ["worlds", filters, page],
 		queryFn: () =>
 			requestJson<CatalogPage>(
 				`/api/worlds?${new URLSearchParams({
-					q: query,
-					sort,
-					featured: String(featured),
+					...filters,
+					live: String(filters.live),
+					featured: String(filters.featured),
 					page: String(page),
 				})}`,
 			),
@@ -180,7 +213,7 @@ export function Worlds() {
 
 	const emptyText = {
 		wonderful: "None of these worlds is available right now.",
-		catalog: "No world has all of these tags. Try fewer or other words.",
+		catalog: "No world matches. Try fewer words or clear a filter.",
 		favorites: "No favorites yet. Use the star on a world to keep it here.",
 		history: "Nothing opened from this app yet.",
 	}[tab];
@@ -287,52 +320,126 @@ export function Worlds() {
 				</div>
 			)}
 			{tab === "catalog" && (
-				<form
-					className="flex flex-col md:flex-row gap-3 md:items-center"
-					onSubmit={(e) => {
-						e.preventDefault();
-						setPage(1);
-						setQuery(draft.trim());
-					}}
-				>
-					<Input
-						type="search"
-						value={draft}
-						onChange={(e) => setDraft(e.target.value)}
-						aria-label="Search worlds by tag"
-						placeholder="Whole words, e.g. game maze"
-						className="flex-1"
-					/>
-					<select
-						value={sort}
-						onChange={(e) => {
-							setPage(1);
-							setSort(e.target.value);
+				<div className="space-y-3">
+					<form
+						className="flex gap-3"
+						onSubmit={(e) => {
+							e.preventDefault();
+							update({ q: draft.trim() });
 						}}
-						aria-label="Sort worlds"
-						className="bg-background border border-border rounded-md h-10 px-3 text-sm text-foreground"
 					>
-						<option value="visits">Most visited</option>
-						<option value="newest">Newest</option>
-						<option value="updated">Recently updated</option>
-						<option value="random">Random</option>
-					</select>
-					<label className="flex items-center gap-2 text-sm text-foreground">
-						<input
-							type="checkbox"
-							checked={featured}
+						<Input
+							type="search"
+							value={draft}
 							onChange={(e) => {
-								setPage(1);
-								setFeatured(e.target.checked);
+								setDraft(e.target.value);
+								if (!e.target.value) update({ q: "" });
 							}}
+							aria-label="Search worlds"
+							placeholder={
+								'Name, description, tag or author, e.g. "coffee shop" -horror'
+							}
+							className="flex-1"
 						/>
-						Featured only
-					</label>
-					<Button type="submit">
-						<Search className="h-4 w-4 mr-2" aria-hidden="true" />
-						Search
-					</Button>
-				</form>
+						<Button type="submit">
+							<Search className="h-4 w-4 mr-2" aria-hidden="true" />
+							Search
+						</Button>
+					</form>
+					<div className="flex flex-wrap gap-3 items-center">
+						<select
+							value={filters.sort}
+							onChange={(e) => update({ sort: e.target.value })}
+							aria-label="Sort worlds"
+							className={SELECT}
+						>
+							<option value="relevance">Best match</option>
+							<option value="visits">Most visited</option>
+							<option value="newest">Newest</option>
+							<option value="updated">Recently updated</option>
+							<option value="name">Name</option>
+							<option value="random">Random</option>
+						</select>
+						<select
+							value={filters.updated_within_days}
+							onChange={(e) => update({ updated_within_days: e.target.value })}
+							aria-label="Filter by last update"
+							className={SELECT}
+						>
+							<option value="0">Updated any time</option>
+							<option value="30">Updated in the last month</option>
+							<option value="365">Updated in the last year</option>
+							<option value="1095">Updated in the last 3 years</option>
+						</select>
+						<select
+							value={filters.page_size}
+							onChange={(e) => update({ page_size: e.target.value })}
+							aria-label="Worlds per page"
+							className={SELECT}
+						>
+							<option value="12">12 per page</option>
+							<option value="24">24 per page</option>
+							<option value="48">48 per page</option>
+						</select>
+						<label className="flex items-center gap-2 text-sm text-foreground">
+							<input
+								type="checkbox"
+								checked={filters.live}
+								onChange={(e) => update({ live: e.target.checked })}
+							/>
+							People there now
+						</label>
+						<label className="flex items-center gap-2 text-sm text-foreground">
+							<input
+								type="checkbox"
+								checked={filters.featured}
+								onChange={(e) => update({ featured: e.target.checked })}
+							/>
+							Featured only
+						</label>
+						{(["tag", "owner"] as const).map(
+							(key) =>
+								filters[key] && (
+									<Button
+										key={key}
+										size="sm"
+										variant="outline"
+										onClick={() => update({ [key]: "" })}
+										aria-label={`Remove ${key === "tag" ? "tag" : "author"} filter ${filters[key]}`}
+									>
+										{key === "tag" ? "Tag" : "By"}: {filters[key]}
+										<X className="w-3.5 h-3.5 ml-1.5" aria-hidden="true" />
+									</Button>
+								),
+						)}
+						{filtered && (
+							<Button
+								size="sm"
+								variant="ghost"
+								onClick={() => {
+									setDraft("");
+									setPage(1);
+									setFilters({
+										...NO_FILTERS,
+										sort: filters.sort,
+										page_size: filters.page_size,
+									});
+								}}
+							>
+								Clear filters
+							</Button>
+						)}
+					</div>
+					{catalog.data && !catalog.isError && (
+						<p role="status" className="text-xs text-muted-foreground">
+							{catalog.data.total.toLocaleString("en-US")} of{" "}
+							{catalog.data.catalog_size.toLocaleString("en-US")} worlds.
+							Catalog from{" "}
+							{new Date(catalog.data.catalog_as_of).toLocaleString()}, refreshed
+							hourly.
+						</p>
+					)}
+				</div>
 			)}
 			{tab === "history" && (
 				<p className="text-xs text-muted-foreground">
@@ -415,16 +522,53 @@ export function Worlds() {
 											{w.name}
 										</h3>
 										<p className="text-xs text-muted-foreground mt-1">
+											{w.owner_name && tab === "catalog" ? (
+												<button
+													type="button"
+													className="hover:underline"
+													title={`Only worlds by ${w.owner_name}`}
+													onClick={() => update({ owner: w.owner_name ?? "" })}
+												>
+													{w.owner_name}
+												</button>
+											) : (
+												w.owner_name
+											)}
 											{[
-												w.owner_name,
 												w.visits !== undefined &&
 													`${w.visits.toLocaleString("en-US")} visits`,
 												w.kind === "session" && "session",
 												w.at && new Date(w.at).toLocaleString(),
+												tab === "catalog" &&
+													w.updated_at &&
+													`updated ${w.updated_at.slice(0, 7)}`,
 											]
 												.filter(Boolean)
-												.join(" · ")}
+												.map((part) => ` · ${part}`)}
 										</p>
+										{tab === "catalog" && w.description && (
+											<p
+												className="text-xs text-foreground/80 mt-2 line-clamp-2"
+												title={w.description}
+											>
+												{w.description}
+											</p>
+										)}
+										{tab === "catalog" && (
+											<div className="flex flex-wrap gap-1 mt-2">
+												{[...new Set(w.tags)].slice(0, 5).map((t) => (
+													<button
+														key={t}
+														type="button"
+														title={`Only worlds tagged ${t}`}
+														onClick={() => update({ tag: t })}
+														className="max-w-full truncate rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground hover:text-foreground"
+													>
+														{t}
+													</button>
+												))}
+											</div>
+										)}
 										{w.why && (
 											<p className="text-xs text-foreground/80 mt-2">
 												{w.why}
@@ -484,31 +628,43 @@ export function Worlds() {
 				</div>
 			)}
 
-			{tab === "catalog" &&
-				catalog.data &&
-				(page > 1 || catalog.data.has_more) && (
-					<div className="flex items-center justify-center gap-3">
-						<Button
-							variant="outline"
-							size="sm"
-							disabled={page === 1 || catalog.isFetching}
-							onClick={() => setPage(page - 1)}
-							aria-label="Previous page"
-						>
-							<ChevronLeft className="w-4 h-4" />
-						</Button>
-						<span className="text-sm text-muted-foreground">Page {page}</span>
-						<Button
-							variant="outline"
-							size="sm"
-							disabled={!catalog.data.has_more || catalog.isFetching}
-							onClick={() => setPage(page + 1)}
-							aria-label="Next page"
-						>
-							<ChevronRight className="w-4 h-4" />
-						</Button>
-					</div>
-				)}
+			{tab === "catalog" && catalog.data && catalog.data.pages > 1 && (
+				<nav
+					aria-label="Catalog pages"
+					className="flex items-center justify-center gap-3"
+				>
+					{(
+						[
+							["First page", 1, ChevronsLeft],
+							["Previous page", page - 1, ChevronLeft],
+							["Next page", page + 1, ChevronRight],
+							["Last page", catalog.data.pages, ChevronsRight],
+						] as const
+					).map(([label, target, Icon], i) => (
+						<Fragment key={label}>
+							{i === 2 && (
+								<span className="text-sm text-muted-foreground">
+									Page {page} of {catalog.data?.pages}
+								</span>
+							)}
+							<Button
+								variant="outline"
+								size="sm"
+								disabled={
+									catalog.isFetching ||
+									target < 1 ||
+									target > (catalog.data?.pages ?? 1) ||
+									target === page
+								}
+								onClick={() => setPage(target)}
+								aria-label={label}
+							>
+								<Icon className="w-4 h-4" />
+							</Button>
+						</Fragment>
+					))}
+				</nav>
+			)}
 		</div>
 	);
 }
