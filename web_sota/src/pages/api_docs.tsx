@@ -9,6 +9,17 @@ const QUICK_REF: { method: string; path: string; what: string }[] = [
 	},
 	{ method: "GET", path: "/api/stats", what: "Dashboard KPIs (real counts)" },
 	{ method: "GET", path: "/api/sessions", what: "Live public sessions" },
+	{ method: "GET", path: "/api/worlds", what: "Search published worlds" },
+	{
+		method: "GET",
+		path: "/api/worlds/wonderful",
+		what: "Hand-picked beautiful worlds",
+	},
+	{
+		method: "POST",
+		path: "/api/worlds/open",
+		what: "Open a world or join a session (starts Resonite)",
+	},
 	{
 		method: "GET",
 		path: "/rl/status?autoconnect=true",

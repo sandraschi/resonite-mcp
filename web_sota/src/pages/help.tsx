@@ -177,7 +177,7 @@ export function Help() {
 								<Cpu className="h-4 w-4 text-purple-400" />
 								<p className="text-xs font-bold text-foreground">Tool Count</p>
 								<p className="text-[10px] text-muted-foreground">
-									86 tools, listed on the Tools page
+									87 tools, listed on the Tools page
 									<br />
 									OSC, Session, Avatar, Inventory
 									<br />
@@ -335,13 +335,18 @@ export function Help() {
 											key on desktop to open text chat bubble overlays.
 										</li>
 										<li>
+											<span className="font-bold text-white">Worlds Page:</span>{" "}
+											Search published worlds by tag, open them or join people
+											already there. No login needed.
+										</li>
+										<li>
 											<span className="font-bold text-white">
 												Contacts Page:
 											</span>{" "}
 											Use the{" "}
 											<span className="font-bold text-white">Contacts</span> tab
-											on this dashboard to see your friends list and copy links
-											to jump directly into their active sessions.
+											on this dashboard to see your friends list and join their
+											active sessions.
 										</li>
 									</ul>
 								</div>

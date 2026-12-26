@@ -37,6 +37,7 @@ import { Status } from "@/pages/status";
 import { Tools } from "@/pages/tools";
 import { World } from "@/pages/world";
 import { WorldBuilderPage } from "@/pages/world-builder";
+import { Worlds } from "@/pages/worlds";
 
 const queryClient = new QueryClient({
 	defaultOptions: {
@@ -56,6 +57,7 @@ function App() {
 						<Route path="/gallery" element={<Gallery />} />
 						{/* No PresenceGate: these work without a running Resonite */}
 						<Route path="/sessions" element={<Sessions />} />
+						<Route path="/worlds" element={<Worlds />} />
 						<Route path="/scripting" element={<ScriptingPage />} />
 						<Route path="/marketplace" element={<MarketplacePage />} />
 						<Route path="/rest-api" element={<RestApiPage />} />

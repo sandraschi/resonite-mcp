@@ -6,6 +6,7 @@ import {
 	ChevronRight,
 	Cloud,
 	Code2,
+	Compass,
 	Cpu,
 	FlaskConical,
 	Gamepad2,
@@ -49,6 +50,7 @@ const navItems = [
 	{ href: "/search", label: "Semantic Search", icon: Search, section: "main" },
 	{ href: "/status", label: "Status", icon: Activity, section: "main" },
 	{ href: "/gallery", label: "Gallery", icon: Image, section: "main" },
+	{ href: "/worlds", label: "Worlds", icon: Compass, section: "world" },
 	{ href: "/sessions", label: "Sessions", icon: Globe2, section: "world" },
 	{ href: "/world", label: "World", icon: TreePine, section: "world" },
 	{

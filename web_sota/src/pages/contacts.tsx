@@ -1,15 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import {
-	Globe2,
-	MessageCircle,
-	Search,
-	UserCheck,
-	Users,
-	UserX,
-} from "lucide-react";
+import { Globe2, Play, Search, UserCheck, Users, UserX } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/common/utils";
 import { apiUrl } from "@/lib/api-base";
+import { useOpenLink } from "@/lib/worlds";
 
 interface Contact {
 	id: string;
@@ -47,6 +41,7 @@ function statusColor(status?: string) {
 }
 
 export function Contacts() {
+	const join = useOpenLink();
 	const [search, setSearch] = useState("");
 	const [tab, setTab] = useState<"all" | "online">("all");
 
@@ -106,6 +101,18 @@ export function Contacts() {
 					/>
 				</div>
 			</div>
+
+			{(join.error || join.data) && (
+				<p
+					role={join.error ? "alert" : "status"}
+					className={cn(
+						"text-sm",
+						join.error ? "text-rose-400" : "text-amber-300",
+					)}
+				>
+					{join.error?.message ?? join.data?.message}
+				</p>
+			)}
 
 			{/* Auth error */}
 			{isError && (
@@ -187,16 +194,20 @@ export function Contacts() {
 							{/* Jump to session */}
 							{inSession && (
 								<button
-									className="flex items-center gap-1 px-2 py-1 rounded-md bg-indigo-600/20 hover:bg-indigo-600/40 border border-indigo-500/30 text-xs text-indigo-300 transition-all"
+									type="button"
+									disabled={join.isPending}
+									className="flex items-center gap-1 px-2 py-1 rounded-md bg-indigo-600/20 hover:bg-indigo-600/40 border border-indigo-500/30 text-xs text-indigo-300 transition-all disabled:opacity-50"
 									aria-label={`Join ${c.contactUsername ?? "contact"}'s session`}
+									title="Join in Resonite on this PC (starts Resonite if needed)"
 									onClick={() =>
-										navigator.clipboard.writeText(
-											`ressession:///${c.userStatus?.currentSessionId ?? ""}`,
-										)
+										join.mutate({
+											link: `ressession:///${c.userStatus?.currentSessionId ?? ""}`,
+											name: `${c.contactUsername ?? "Contact"}'s session`,
+										})
 									}
 								>
-									<MessageCircle className="w-3 h-3" aria-hidden="true" />
-									Copy Link
+									<Play className="w-3 h-3" aria-hidden="true" />
+									Join
 								</button>
 							)}
 						</div>

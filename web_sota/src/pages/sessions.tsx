@@ -1,11 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import {
+	Check,
 	ChevronLeft,
 	ChevronRight,
+	Copy,
 	Globe2,
 	ImageIcon,
 	Loader2,
 	Lock,
+	Play,
 	RefreshCw,
 	Search,
 	Unlock,
@@ -14,6 +17,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { cn } from "@/common/utils";
 import { apiUrl } from "@/lib/api-base";
+import { plainName, sessionLink, useOpenLink } from "@/lib/worlds";
 
 interface Session {
 	sessionId: string;
@@ -35,11 +39,6 @@ const PAGE_SIZE = 25;
 
 type SortKey = "users" | "name" | "updated";
 
-/** Session names carry Resonite rich-text tags (<color=...>, <size=...>). */
-function plainName(name: string | undefined): string {
-	return (name ?? "").replace(/<[^>]*>/g, "").trim();
-}
-
 function accessOpen(accessLevel: string | undefined): boolean {
 	return accessLevel === "Anyone";
 }
@@ -55,6 +54,7 @@ export function Sessions() {
 	const [access, setAccess] = useState("All");
 	const [sort, setSort] = useState<SortKey>("users");
 	const [page, setPage] = useState(1);
+	const join = useOpenLink();
 	const [copiedId, setCopiedId] = useState<string | null>(null);
 
 	const { data, isLoading, isError, refetch, isRefetching } = useQuery({
@@ -215,6 +215,18 @@ export function Sessions() {
 				</div>
 			</div>
 
+			{(join.error || join.data) && (
+				<p
+					role={join.error ? "alert" : "status"}
+					className={cn(
+						"text-sm",
+						join.error ? "text-rose-400" : "text-amber-300",
+					)}
+				>
+					{join.error?.message ?? join.data?.message}
+				</p>
+			)}
+
 			{/* Content */}
 			<div className="min-h-[400px] space-y-4">
 				{isLoading ? (
@@ -324,9 +336,21 @@ export function Sessions() {
 
 											<button
 												type="button"
+												disabled={join.isPending}
+												onClick={() => join.mutate(sessionLink(s))}
+												className="flex items-center gap-2 px-4 py-2 rounded-xl bg-violet-600/20 hover:bg-violet-600/40 border border-violet-500/30 text-violet-100 text-xs font-black uppercase tracking-widest transition-all active:scale-95 disabled:opacity-50"
+												title="Join in Resonite on this PC (starts Resonite if needed)"
+											>
+												<Play className="w-3.5 h-3.5" />
+												Join
+											</button>
+											<button
+												type="button"
 												onClick={async () => {
 													try {
-														await navigator.clipboard.writeText(s.sessionId);
+														await navigator.clipboard.writeText(
+															sessionLink(s).link,
+														);
 														setCopiedId(s.sessionId);
 														window.setTimeout(() => setCopiedId(null), 2000);
 													} catch {
@@ -334,11 +358,15 @@ export function Sessions() {
 														window.setTimeout(() => setCopiedId(null), 2000);
 													}
 												}}
-												className="flex items-center gap-2 px-4 py-2 rounded-xl bg-violet-600/20 hover:bg-violet-600/40 border border-violet-500/30 text-violet-100 text-xs font-black uppercase tracking-widest transition-all active:scale-95"
-												title="Copy session ID (join-URI scheme unverified, see below)"
+												className="p-2 rounded-xl hover:bg-white/5 border border-white/10 text-slate-300 transition-all active:scale-95"
+												aria-label="Copy session link"
+												title="Copy the session link, to paste into Resonite"
 											>
-												<Globe2 className="w-3.5 h-3.5" />
-												{copiedId === s.sessionId ? "Copied" : "Copy ID"}
+												{copiedId === s.sessionId ? (
+													<Check className="w-3.5 h-3.5 text-emerald-400" />
+												) : (
+													<Copy className="w-3.5 h-3.5" />
+												)}
 											</button>
 										</div>
 									</div>
