@@ -150,7 +150,7 @@ export function PresenceGate({ children }: PresenceGateProps) {
 						Resonite <span className="text-indigo-400">Not Running</span>
 					</CardTitle>
 					<p className="text-sm text-muted-foreground mt-2">
-						Resonite MCP needs an active Resonite session on this machine.
+						This page needs a running Resonite session on this machine.
 					</p>
 				</CardHeader>
 				<CardContent className="space-y-6 pt-4">
@@ -187,8 +187,7 @@ export function PresenceGate({ children }: PresenceGateProps) {
 								Restart Backend{backendStatus ? ` — ${backendStatus}` : ""}
 							</Button>
 							<p className="text-xs text-slate-400 text-center">
-								Opens via Steam. MCP tools will activate once Resonite is
-								running.
+								Opens via Steam. This page unlocks once Resonite is running.
 							</p>
 						</div>
 					) : (
@@ -227,7 +226,10 @@ export function PresenceGate({ children }: PresenceGateProps) {
 								<ul className="text-xs text-muted-foreground mt-2 space-y-1.5 list-disc pl-4">
 									<li>Install Resonite (Steam — free)</li>
 									<li>Log in to your Resonite account</li>
-									<li>Enable OSC input in Settings (port 9000)</li>
+									<li>
+										Enable ResoniteLink: Dashboard, Session, Settings (you must
+										host the session)
+									</li>
 									<li>Return to this dashboard to connect</li>
 								</ul>
 							</div>

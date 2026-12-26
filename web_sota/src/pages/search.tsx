@@ -1,9 +1,4 @@
-import {
-	ExternalLink,
-	FileText,
-	Loader2,
-	Search as SearchIcon,
-} from "lucide-react";
+import { FileText, Loader2, Search as SearchIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,7 +14,8 @@ interface SearchResult {
 
 export function SearchPage() {
 	const [query, setQuery] = useState("");
-	const [results, setResults] = useState<SearchResult[]>([]);
+	const [results, setResults] = useState<SearchResult[] | null>(null);
+	const [error, setError] = useState<string | null>(null);
 	const [loading, setLoading] = useState(false);
 
 	const handleSearch = async (e: React.FormEvent) => {
@@ -27,17 +23,18 @@ export function SearchPage() {
 		if (!query.trim()) return;
 
 		setLoading(true);
+		setError(null);
+		setResults(null);
 		try {
-			// In a real SOTA setup, we'd use the MCP tool, but for the webapp
-			// we expose a dedicated endpoint or wrap the tool call.
-			// For now, we mock the search behavior through a direct API feel.
 			const response = await fetch(
 				apiUrl(`/api/search?q=${encodeURIComponent(query)}`),
 			);
-			const data = await response.json();
-			setResults(data.results || []);
-		} catch (error) {
-			console.error("Search failed", error);
+			const data = await response.json().catch(() => null);
+			if (!response.ok)
+				throw new Error(data?.detail || `Search failed (${response.status})`);
+			setResults(data.results);
+		} catch (e) {
+			setError(e instanceof Error ? e.message : "Search failed");
 		} finally {
 			setLoading(false);
 		}
@@ -50,8 +47,8 @@ export function SearchPage() {
 					Semantic <span className="text-indigo-400">Search</span>
 				</h2>
 				<p className="text-muted-foreground mt-2">
-					Query the Resonite knowledge base using natural language. Powered by
-					FastMCP 3.1 & LanceDB.
+					Search this project's bundled guides in natural language. The first
+					search loads the language model and can take a while.
 				</p>
 			</div>
 
@@ -77,17 +74,22 @@ export function SearchPage() {
 							) : (
 								<SearchIcon className="h-4 w-4" />
 							)}
-							Analyze
+							Search
 						</Button>
 					</form>
 				</CardContent>
 			</Card>
 
 			<div className="space-y-4">
-				{results.length > 0
+				{error && (
+					<p role="alert" className="text-sm text-rose-400">
+						{error}
+					</p>
+				)}
+				{results && results.length > 0
 					? results.map((result) => (
 							<Card
-								key={result.filename}
+								key={`${result.filename}-${result.text}`}
 								className="border-border bg-card/20 hover:bg-card/40 transition-all duration-300 group"
 							>
 								<CardHeader className="pb-2">
@@ -99,35 +101,25 @@ export function SearchPage() {
 											</CardTitle>
 										</div>
 										<span className="text-[10px] font-mono text-muted-foreground uppercase bg-muted px-2 py-0.5 rounded">
-											Relevance: {Math.round((1 - result.score) * 100)}%
+											Distance {result.score.toFixed(2)} (lower is closer)
 										</span>
 									</div>
 								</CardHeader>
 								<CardContent>
-									<p className="text-sm text-muted-foreground line-clamp-3 leading-relaxed">
+									<p className="text-sm text-muted-foreground whitespace-pre-wrap leading-relaxed">
 										{result.text}
 									</p>
 									<div className="mt-4 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider">
 										<span className="text-indigo-400/70">
 											{result.filename}
 										</span>
-										<Button
-											variant="ghost"
-											size="sm"
-											className="h-7 text-[10px] gap-1 hover:text-indigo-300"
-										>
-											View Resource <ExternalLink className="h-3 w-3" />
-										</Button>
 									</div>
 								</CardContent>
 							</Card>
 						))
-					: !loading &&
-						query && (
+					: results && (
 							<div className="text-center py-12 text-muted-foreground">
-								<p className="italic">
-									No direct matches found in current neural index.
-								</p>
+								<p className="italic">No matching guide found.</p>
 							</div>
 						)}
 			</div>

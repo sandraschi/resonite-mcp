@@ -31,6 +31,8 @@ const QUICK_REF: { method: string; path: string; what: string }[] = [
 	},
 	{ method: "GET", path: "/api/logs", what: "Log ring buffer" },
 	{ method: "GET", path: "/api/llm-discovery", what: "Local LLM providers" },
+	{ method: "GET", path: "/api/llm/providers", what: "Installed local models" },
+	{ method: "GET", path: "/api/search", what: "Search the bundled guides" },
 ];
 
 export function ApiDocs() {

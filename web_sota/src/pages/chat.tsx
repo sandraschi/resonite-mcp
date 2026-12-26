@@ -256,7 +256,9 @@ function ChatMessage({
 export function Chat() {
 	const [messages, setMessages] = useState<Msg[]>(() => loadHistory());
 	const [input, setInput] = useState("");
-	const [model, setModel] = useState("llama3.2");
+	const [model, setModel] = useState(
+		() => localStorage.getItem("llm_model") || "",
+	);
 	const [ollamaUp, setOllamaUp] = useState<boolean | null>(null);
 	const [loading, setLoading] = useState(false);
 	const [personalityId, setPersonalityId] = useState(loadPersonality);
@@ -284,11 +286,14 @@ export function Chat() {
 	useEffect(() => {
 		(async () => {
 			try {
-				const r = await fetch(`${BACKEND}/api/llm/discover`);
+				const r = await fetch(`${BACKEND}/api/llm/providers`);
 				if (r.ok) {
 					const d = await r.json();
-					setOllamaUp(Boolean(d.ollama_detected));
-					if (d.configured_model) setModel(d.configured_model);
+					const names: string[] = (d.ollama ?? []).map(
+						(m: { name: string }) => m.name,
+					);
+					setOllamaUp(names.length > 0);
+					setModel((m) => (names.includes(m) ? m : (names[0] ?? "")));
 				} else {
 					setOllamaUp(false);
 				}
@@ -463,8 +468,8 @@ export function Chat() {
 						</span>
 					) : (
 						<span className="flex items-center gap-1.5">
-							<span className="h-2 w-2 rounded-full bg-red-500" /> Ollama not
-							detected
+							<span className="h-2 w-2 rounded-full bg-red-500" /> No Ollama
+							models found
 						</span>
 					)}
 					<input

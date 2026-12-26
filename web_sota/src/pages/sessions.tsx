@@ -106,9 +106,10 @@ export function Sessions() {
 		return rows;
 	}, [data, search, access, sort]);
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: a filter change must return to page 1
 	useEffect(() => {
 		setPage(1);
-	}, []);
+	}, [search, access, sort]);
 
 	const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
 	const safePage = Math.min(page, pageCount);

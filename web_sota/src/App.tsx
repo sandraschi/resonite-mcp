@@ -54,24 +54,30 @@ function App() {
 						<Route path="/agent-tools" element={<AgentTools />} />
 						<Route path="/status" element={<Status />} />
 						<Route path="/gallery" element={<Gallery />} />
+						{/* No PresenceGate: these work without a running Resonite */}
+						<Route path="/sessions" element={<Sessions />} />
+						<Route path="/scripting" element={<ScriptingPage />} />
+						<Route path="/marketplace" element={<MarketplacePage />} />
+						<Route path="/rest-api" element={<RestApiPage />} />
+						<Route path="/contacts" element={<Contacts />} />
+						<Route path="/chat" element={<Chat />} />
+						<Route path="/tools" element={<Tools />} />
+						<Route path="/help" element={<Help />} />
+						<Route path="/settings" element={<Settings />} />
+						<Route path="/search" element={<SearchPage />} />
+						<Route path="/apps" element={<Apps />} />
+						<Route path="/logs" element={<Logging />} />
+						<Route path="/inbox" element={<Inbox />} />
+						<Route path="/api-docs" element={<ApiDocs />} />
 						<Route
 							path="*"
 							element={
 								<PresenceGate>
 									<Routes>
-										<Route path="/sessions" element={<Sessions />} />
 										<Route path="/io" element={<IoPage />} />
 										<Route path="/avatar" element={<AvatarPage />} />
-										<Route path="/scripting" element={<ScriptingPage />} />
-										<Route path="/marketplace" element={<MarketplacePage />} />
 										<Route path="/osc" element={<OSCPage />} />
-										<Route path="/rest-api" element={<RestApiPage />} />
 										<Route path="/integrations" element={<Integrations />} />
-										<Route path="/contacts" element={<Contacts />} />
-										<Route path="/chat" element={<Chat />} />
-										<Route path="/tools" element={<Tools />} />
-										<Route path="/help" element={<Help />} />
-										<Route path="/settings" element={<Settings />} />
 										<Route path="/inventory" element={<Inventory />} />
 										<Route path="/protoflux" element={<ProtoFluxPage />} />
 										<Route
@@ -86,11 +92,6 @@ function App() {
 										<Route path="/spawned" element={<SpawnedPage />} />
 										<Route path="/control" element={<Control />} />
 										<Route path="/map" element={<WorldMap />} />
-										<Route path="/search" element={<SearchPage />} />
-										<Route path="/apps" element={<Apps />} />
-										<Route path="/logs" element={<Logging />} />
-										<Route path="/inbox" element={<Inbox />} />
-										<Route path="/api-docs" element={<ApiDocs />} />
 										<Route path="*" element={<Navigate to="/" replace />} />
 									</Routes>
 								</PresenceGate>

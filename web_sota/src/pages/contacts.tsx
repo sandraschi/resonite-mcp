@@ -191,7 +191,7 @@ export function Contacts() {
 									aria-label={`Join ${c.contactUsername ?? "contact"}'s session`}
 									onClick={() =>
 										navigator.clipboard.writeText(
-											`res-session:///${c.userStatus?.currentSessionId ?? ""}`,
+											`ressession:///${c.userStatus?.currentSessionId ?? ""}`,
 										)
 									}
 								>
