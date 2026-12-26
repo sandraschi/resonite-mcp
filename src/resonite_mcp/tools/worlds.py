@@ -4,7 +4,7 @@ from typing import Any, Literal
 
 import httpx
 
-from .. import worlds
+from .. import world_catalog, worlds
 from ..server import server
 
 
@@ -15,8 +15,12 @@ async def resonite_worlds(
     ],
     link: str = "",
     query: str = "",
-    sort: Literal["visits", "newest", "updated", "random"] = "visits",
+    sort: Literal["relevance", "visits", "newest", "updated", "name", "random"] = "relevance",
     featured: bool = False,
+    live: bool = False,
+    tag: str = "",
+    owner: str = "",
+    updated_within_days: int = 0,
     page: int = 1,
     page_size: int = 20,
 ) -> dict[str, Any]:
@@ -26,7 +30,7 @@ async def resonite_worlds(
 
     Args:
         operation:
-            search - published worlds (no login). Every word in query must match a whole tag.
+            search - full text over names, descriptions, tags and authors of published worlds (no login)
             wonderful - hand-picked beautiful worlds: houses, architecture, art, nature, cafes
             get - details of the world in link
             open - open the world, or join the session, in link. STARTS RESONITE on this PC if needed,
@@ -34,22 +38,30 @@ async def resonite_worlds(
             favorites / add_favorite / remove_favorite - worlds only, stored on this PC
             history / clear_history - worlds and sessions opened through this app only
         link: resrec:///owner/R-id, ressession:///S-id, a bare S-id, or a go.resonite.com link
-        query, sort, featured, page, page_size: for search (page_size is capped at 50)
+        query: for search. Every word must appear; words match from their start ("cherr" finds "cherry").
+            "in quotes" is a phrase, -word excludes
+        sort: for search. relevance is best match first, most visited when query is empty
+        featured, live, tag, owner, updated_within_days: search filters, all must match. live = people are in
+            a public session now; tag and owner must match exactly; 0 days = any age
+        page, page_size: for search (page_size is capped at 50)
 
     ## Return Format
-    {"success": bool, "status": str, "message": str, ...}; search adds worlds, page, has_more;
+    {"success": bool, "status": str, "message": str, ...}; search adds worlds, total, page, pages, has_more,
+    catalog_size, catalog_as_of;
     wonderful adds worlds (with category and why), checked_on, unavailable;
     get adds world; favorites and history add entries; open adds uri and open_url, and its best
     status is "sent_unconfirmed".
 
     ## Examples
-    resonite_worlds("search", query="game maze")
+    resonite_worlds("search", query="cherry blossom -horror", updated_within_days=365)
     resonite_worlds("open", link="ressession:///S-U-example:Cafe")
     """
     try:
         if operation == "search":
-            found = await worlds.search_worlds(query, sort, featured, page, page_size)
-            return _ok(f"{len(found['worlds'])} world(s) on page {found['page']}", **found)
+            found = await world_catalog.search_worlds(
+                query, sort, featured, live, tag, owner, updated_within_days, page, page_size
+            )
+            return _ok(f"{found['total']} world(s), page {found['page']} of {found['pages']}", **found)
         if operation == "wonderful":
             picks = await worlds.curated_worlds()
             return _ok(f"{len(picks['worlds'])} hand-picked world(s)", **picks)

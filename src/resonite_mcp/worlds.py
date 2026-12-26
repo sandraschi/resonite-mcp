@@ -1,6 +1,6 @@
-"""World catalog, opening worlds, joining sessions, favorites and history.
+"""Curated worlds, opening worlds, joining sessions, favorites and history.
 
-The catalog comes from Resonite's public API and needs no login. Opening and
+Searching the public catalog lives in world_catalog. Opening and
 joining hand a resrec:/// or ressession:/// link to the handler that Resonite
 registers in Windows. Nothing reports back whether Resonite followed it, so
 the result is always "sent_unconfirmed".
@@ -31,13 +31,6 @@ logger = logging.getLogger(__name__)
 
 RESONITE_API = "https://api.resonite.com"
 HISTORY_LIMIT = 200
-MAX_PAGE_SIZE = 50
-SORTS = {
-    "visits": "TotalVisits",
-    "newest": "FirstPublishTime",
-    "updated": "LastUpdateDate",
-    "random": "Random",
-}
 
 # Strict on purpose: the link ends up on another program's command line.
 _WORLD_LINK = re.compile(
@@ -102,36 +95,6 @@ def _summary(record: dict[str, Any]) -> dict[str, Any]:
         "thumbnail_url": _asset_url(record.get("thumbnailUri")),
         "published_at": record.get("firstPublishTime"),
         "updated_at": record.get("lastModificationTime"),
-    }
-
-
-async def search_worlds(
-    query: str = "", sort: str = "visits", featured: bool = False, page: int = 1, page_size: int = 24
-) -> dict[str, Any]:
-    """Search published worlds. Every word must match a whole tag; the API has no free-text search."""
-    if sort not in SORTS:
-        raise ValueError(f"sort must be one of {', '.join(SORTS)}")
-    page = max(1, page)
-    page_size = min(max(1, page_size), MAX_PAGE_SIZE)
-    body: dict[str, Any] = {
-        "recordType": "world",
-        "count": page_size,
-        "offset": (page - 1) * page_size,
-        "private": False,
-        "requiredTags": query.lower().split(),
-        "sortBy": SORTS[sort],
-        "sortDirection": "Descending",
-    }
-    if featured:
-        body |= {"submittedTo": "G-Resonite", "onlyFeatured": True}
-    async with httpx.AsyncClient(timeout=20) as client:
-        resp = await client.post(f"{RESONITE_API}/records/pagedSearch", json=body)
-        resp.raise_for_status()
-        data = resp.json()
-    return {
-        "worlds": [_summary(r) for r in data["records"]],
-        "page": page,
-        "has_more": bool(data.get("hasMoreResults")),
     }
 
 

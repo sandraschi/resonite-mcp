@@ -6,7 +6,7 @@ import httpx
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
 
-from .. import worlds
+from .. import world_catalog, worlds
 
 
 class LinkRequest(BaseModel):
@@ -25,14 +25,20 @@ def register_worlds_routes(app: FastAPI) -> None:
     @app.get("/api/worlds")
     async def search(
         q: str = "",
-        sort: str = "visits",
+        sort: str = "relevance",
         featured: bool = False,
+        live: bool = False,
+        tag: str = "",
+        owner: str = "",
+        updated_within_days: int = Query(0, ge=0, le=36500),
         page: int = Query(1, ge=1),
-        page_size: int = Query(24, ge=1, le=worlds.MAX_PAGE_SIZE),
+        page_size: int = Query(24, ge=1, le=world_catalog.MAX_PAGE_SIZE),
     ) -> dict[str, Any]:
-        """Published worlds from the Resonite cloud. No login needed."""
+        """Full-text search over all published worlds. No login needed."""
         try:
-            return await worlds.search_worlds(q, sort, featured, page, page_size)
+            return await world_catalog.search_worlds(
+                q, sort, featured, live, tag, owner, updated_within_days, page, page_size
+            )
         except httpx.HTTPError as exc:
             raise HTTPException(status_code=502, detail=f"Resonite's cloud API failed: {exc}") from exc
         except ValueError as exc:

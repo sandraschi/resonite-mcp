@@ -122,7 +122,12 @@ class TestRoutes:
         monkeypatch.chdir(tmp_path)
         assert client.get("/api/resonite/gallery").json()["items"] == []
 
-    def test_worldlabs_listener_starts(self, client):
+    def test_worldlabs_listener_starts(self, client, monkeypatch):
+        from pythonosc import osc_server
+
+        # Any free port: another program on this PC may hold 9001.
+        real = osc_server.ThreadingOSCUDPServer
+        monkeypatch.setattr(osc_server, "ThreadingOSCUDPServer", lambda _addr, disp: real(("127.0.0.1", 0), disp))
         try:
             assert client.post("/api/resonite/worldlabs/listen").json()["status"] == "ok"
         finally:

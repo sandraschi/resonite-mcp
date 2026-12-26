@@ -6,7 +6,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from resonite_mcp import worlds
+from resonite_mcp import world_catalog, worlds
 from resonite_mcp.http_server import app
 from resonite_mcp.tools.worlds import resonite_worlds
 
@@ -76,34 +76,6 @@ class TestParseLink:
     )
     def test_rejects(self, link):
         assert worlds.parse_link(link) is None
-
-
-class TestSearch:
-    @pytest.mark.asyncio
-    async def test_request_and_summary(self, monkeypatch):
-        import json
-
-        sent = {}
-
-        def handler(request):
-            sent.update(json.loads(request.content))
-            return httpx.Response(200, json={"records": [RECORD], "hasMoreResults": True})
-
-        _api(monkeypatch, handler)
-        result = await worlds.search_worlds("Red Room", sort="newest", featured=True, page=3, page_size=10)
-        assert sent["requiredTags"] == ["red", "room"]
-        assert (sent["offset"], sent["count"]) == (20, 10)
-        assert sent["sortBy"] == "FirstPublishTime"
-        assert sent["onlyFeatured"] is True
-        assert result["has_more"] is True
-        world = result["worlds"][0]
-        assert world["name"] == "Red Room"
-        assert world["uri"] == WORLD
-        assert world["thumbnail_url"] == "https://assets.resonite.com/abc123"
-
-    def test_api_failure_is_an_error_not_an_empty_catalog(self, monkeypatch, client):
-        _api(monkeypatch, lambda _r: httpx.Response(500))
-        assert client.get("/api/worlds").status_code == 502
 
 
 class TestCurated:
@@ -214,8 +186,8 @@ class TestRoutes:
 class TestTool:
     @pytest.mark.asyncio
     async def test_operations(self, launched):
-        page = {"worlds": [], "page": 1, "has_more": False}
-        with patch.object(worlds, "search_worlds", new=AsyncMock(return_value=page)):
+        page = {"worlds": [], "total": 0, "page": 1, "pages": 0, "has_more": False}
+        with patch.object(world_catalog, "search_worlds", new=AsyncMock(return_value=page)):
             assert (await resonite_worlds("search"))["success"] is True
         assert (await resonite_worlds("open", link="nope"))["success"] is False
         assert (await resonite_worlds("open", link=SESSION))["status"] == "sent_unconfirmed"
