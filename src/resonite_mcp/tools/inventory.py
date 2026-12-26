@@ -20,7 +20,7 @@ from ..models import (
     OSCServerInput,
 )
 from ..server import server
-from .osc import osc_recordings, osc_servers, send_osc, start_osc_server
+from .osc import osc_recordings, osc_servers, send_osc, sent_unconfirmed, start_osc_server
 
 logger = logging.getLogger(__name__)
 
@@ -110,8 +110,9 @@ async def resonite_inventory_list(input_data: InventoryListInput) -> dict[str, A
             return {
                 "status": "warning",
                 "message": (
-                    "Timed out waiting for Resonite inventory response. "
-                    "Ensure Resonite is running with OSC output enabled."
+                    "Timed out waiting for an inventory response. Resonite has no built-in inventory OSC "
+                    "endpoint; this needs a custom in-world responder. For the real cloud inventory use "
+                    "resonite_rest_get_records (requires login)."
                 ),
                 "items": [],
                 "total_count": 0,
@@ -167,11 +168,7 @@ async def resonite_inventory_spawn(input_data: InventorySpawnInput) -> dict[str,
         osc_input = OSCMessageInput(host="127.0.0.1", port=9000, address="/inventory/spawn", values=[spawn_params])
         result = await send_osc(osc_input)
         if result["status"] == "success":
-            return {
-                "status": "success",
-                "message": f"Successfully spawned item {item_id}",
-                "item_id": item_id,
-            }
+            return sent_unconfirmed(f"Spawn request for item {item_id}", item_id=item_id)
         return result
     except Exception as e:
         error = f"Failed to spawn inventory item: {e}"
@@ -206,10 +203,7 @@ async def resonite_inventory_upload(input_data: InventoryUploadInput) -> dict[st
         osc_input = OSCMessageInput(host="127.0.0.1", port=9000, address="/inventory/upload", values=[upload_params])
         result = await send_osc(osc_input)
         if result["status"] == "success":
-            return {
-                "status": "success",
-                "message": f"Successfully uploaded {item_name}",
-            }
+            return sent_unconfirmed(f"Upload request for {item_name}")
         return result
     except Exception as e:
         error = f"Failed to upload item: {e}"
@@ -232,10 +226,7 @@ async def resonite_inventory_delete(input_data: InventoryDeleteInput) -> dict[st
         osc_input = OSCMessageInput(host="127.0.0.1", port=9000, address="/inventory/delete", values=[item_id])
         result = await send_osc(osc_input)
         if result["status"] == "success":
-            return {
-                "status": "success",
-                "message": f"Successfully deleted item {item_id}",
-            }
+            return sent_unconfirmed(f"Delete request for item {item_id}", item_id=item_id)
         return result
     except Exception as e:
         error = f"Failed to delete item: {e}"
@@ -261,10 +252,7 @@ async def resonite_inventory_share(input_data: InventoryShareInput) -> dict[str,
         osc_input = OSCMessageInput(host="127.0.0.1", port=9000, address="/inventory/share", values=[share_params])
         result = await send_osc(osc_input)
         if result["status"] == "success":
-            return {
-                "status": "success",
-                "message": f"Successfully shared item {item_id} with {share_with}",
-            }
+            return sent_unconfirmed(f"Request to share item {item_id} with {share_with}", item_id=item_id)
         return result
     except Exception as e:
         error = f"Failed to share item: {e}"

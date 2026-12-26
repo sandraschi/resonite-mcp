@@ -9,7 +9,7 @@ from typing import Any
 
 from ..models import AvatarControlInput, OSCMessageInput, ProtoFluxScriptInput
 from ..server import server
-from .osc import send_osc
+from .osc import send_osc, sent_unconfirmed
 
 logger = logging.getLogger(__name__)
 
@@ -35,10 +35,7 @@ async def resonite_avatar_load(input_data: AvatarControlInput) -> dict[str, Any]
         result = await send_osc(osc_input)
 
         if result["status"] == "success":
-            response = {
-                "status": "success",
-                "message": f"Avatar load initiated: {avatar_path} (slot {slot})",
-            }
+            response = sent_unconfirmed(f"Avatar load request for {avatar_path} (slot {slot})")
 
             # Set initial parameters if provided
             if parameters:
@@ -75,10 +72,7 @@ async def resonite_parameter_set(parameter_name: str, value: float, avatar_slot:
         result = await send_osc(osc_input)
 
         if result["status"] == "success":
-            return {
-                "status": "success",
-                "message": f"Parameter '{parameter_name}' set to {value}",
-            }
+            return sent_unconfirmed(f"Parameter '{parameter_name}' = {value}")
         return result
     except Exception as e:
         error = f"Failed to set parameter: {e}"
@@ -108,10 +102,7 @@ async def resonite_protoflux_execute(input_data: ProtoFluxScriptInput) -> dict[s
         result = await send_osc(osc_input)
 
         if result["status"] == "success":
-            return {
-                "status": "success",
-                "message": f"ProtoFlux script '{script_name}' executed",
-            }
+            return sent_unconfirmed(f"Trigger for ProtoFlux script '{script_name}'")
         return result
     except Exception as e:
         error = f"Failed to execute ProtoFlux script: {e}"

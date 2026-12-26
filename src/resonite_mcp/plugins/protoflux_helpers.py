@@ -201,7 +201,7 @@ class ProtoFluxHelpersPlugin(BasePlugin):
 
                 return {
                     "success": result.get("status") == "success",
-                    "message": f"Debug '{debug_mode}' started for '{script_name}'",
+                    "message": f"Debug '{debug_mode}' request sent for '{script_name}'; effect not confirmed",
                     "data": {
                         "script_name": script_name,
                         "debug_mode": debug_mode,

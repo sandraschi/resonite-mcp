@@ -25,6 +25,24 @@ osc_clients: dict[str, udp_client.SimpleUDPClient] = {}
 osc_servers: dict[int, osc_server.ThreadingOSCUDPServer] = {}
 osc_recordings: dict[str, list[dict[str, Any]]] = {}
 
+SENT_UNCONFIRMED = "sent_unconfirmed"
+
+
+def sent_unconfirmed(action: str, **extra: Any) -> dict[str, Any]:
+    """Result for a one-way OSC command.
+
+    OSC is fire-and-forget UDP and Resonite has no built-in OSC endpoints, so a
+    successful send says nothing about the effect. Never report it as success.
+    """
+    return {
+        "status": SENT_UNCONFIRMED,
+        "message": (
+            f"{action} sent over OSC; not confirmed. It only has an effect if the current world or avatar "
+            "has an OSC_Receiver wired to this address."
+        ),
+        **extra,
+    }
+
 
 async def send_osc(input_data: OSCMessageInput) -> dict[str, Any]:
     """Send an OSC message to the specified address.

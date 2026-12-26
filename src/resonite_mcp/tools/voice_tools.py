@@ -157,7 +157,7 @@ async def resonite_voice(
             return VoiceResult(
                 success=osc.get("status") == "success",
                 operation=operation,
-                message=f"Macro {resolved} sent",
+                message=f"Macro {resolved} sent over OSC; effect not confirmed",
                 data={"macro_id": resolved, "osc": osc, "spec": spec},
                 error="" if osc.get("status") == "success" else "OscError",
             ).model_dump()

@@ -12,7 +12,7 @@ from typing import Any
 
 from ..models import OSCMessageInput, ResoniteSessionInput
 from ..server import server
-from .osc import osc_clients, osc_servers, send_osc
+from .osc import osc_clients, osc_servers, send_osc, sent_unconfirmed
 
 logger = logging.getLogger(__name__)
 
@@ -57,7 +57,7 @@ async def resonite_session_start(input_data: ResoniteSessionInput) -> dict[str, 
             "session_id": session_id,
             "platform": "resonite",
             "start_time": start_time.isoformat(),
-            "osc_connected": True,
+            "osc_sent": True,
             "capabilities": [
                 "avatar_control",
                 "world_management",
@@ -83,13 +83,9 @@ async def resonite_session_start(input_data: ResoniteSessionInput) -> dict[str, 
             )
             await send_osc(osc_slot_input)
 
-        logger.info(f"Resonite session '{session_id}' started successfully")
+        logger.info(f"Resonite session '{session_id}' start message sent")
 
-        return {
-            "status": "success",
-            "message": f"Resonite session '{session_id}' started successfully",
-            "session_info": session_info,
-        }
+        return sent_unconfirmed(f"Session '{session_id}' start message", session_info=session_info)
     except Exception as e:
         logger.error(f"Failed to start Resonite session: {e}")
         return {
@@ -142,26 +138,41 @@ server.tool()(resonite_session_status)
 
 
 async def resonite_world_load(world_path: str) -> dict[str, Any]:
-    """Load a world in the current Resonite session.
+    """Ask a custom in-world OSC receiver to load a world. The effect is never confirmed.
+
+    Resonite cannot load worlds over OSC by itself: this only works if the current world has an
+    OSC_Receiver on /resonite/world/load. Real Resonite links (resrec:/// and ressession:///) are not
+    sent; the reply carries an open_url the user can click to open the world or join the session.
 
     Args:
-        world_path: Path to the world (resonite:// format for built-in worlds,
-                   file:// for local files, inventory:// for user inventory)
+        world_path: resrec:/// (world), ressession:/// (session), or a resonite://, file://,
+                   inventory:// value your own OSC receiver understands
 
     Returns:
-        Dictionary with world loading status
+        {"status": "sent_unconfirmed" | "not_implemented" | "error", "message": str, ...}
 
     Examples:
-        Load built-in world: resonite_world_load("resonite://TutorialWorld")
-        Load from inventory: resonite_world_load("inventory://MyCustomWorld")
-        Load local file: resonite_world_load("file:///path/to/world.resonite")
+        Get a clickable link: resonite_world_load("resrec:///U-Owner/R-record-id")
+        Trigger a custom receiver: resonite_world_load("resonite://MyWorld")
     """
     try:
+        for scheme, kind in (("resrec:///", "world"), ("ressession:///", "session")):
+            if world_path.startswith(scheme):
+                return {
+                    "status": "not_implemented",
+                    "message": f"Opening a {kind} from here is not implemented yet. Open open_url in a browser.",
+                    "world_path": world_path,
+                    "open_url": f"https://go.resonite.com/{kind}/{world_path.removeprefix(scheme)}",
+                }
+
         # Validate world path format
         if not world_path.startswith(("resonite://", "file://", "inventory://")):
             return {
                 "status": "error",
-                "message": "Invalid world path format. Must start with resonite://, file://, or inventory://",
+                "message": (
+                    "Invalid world path format. Must start with resrec:///, ressession:///, "
+                    "resonite://, file://, or inventory://"
+                ),
                 "world_path": world_path,
             }
 
@@ -182,15 +193,12 @@ async def resonite_world_load(world_path: str) -> dict[str, Any]:
             "world_path": world_path,
             "world_name": world_path.split("/")[-1],
             "osc_status": osc_result["status"],
-            "world_type": "public" if world_path.startswith("resonite://") else "private",
         }
 
         logger.info(f"World load command sent: {world_path} (OSC={osc_result['status']})")
-        return {
-            "status": osc_result["status"],
-            "message": f"World load command sent for '{world_info['world_name']}': {osc_result['message']}",
-            "world": world_info,
-        }
+        if osc_result["status"] != "success":
+            return {"status": "error", "message": osc_result["message"], "world": world_info}
+        return sent_unconfirmed(f"World load request for '{world_info['world_name']}'", world=world_info)
 
     except Exception as e:
         logger.error(f"Failed to load world {world_path}: {e}")

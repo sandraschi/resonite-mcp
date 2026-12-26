@@ -89,10 +89,10 @@ class TestResoniteTools:
 
             result = await resonite_session_start(ResoniteSessionInput(session_name="test_session"))
 
-            assert result["status"] == "success"
+            assert result["status"] == "sent_unconfirmed"
             assert "test_session" in result["session_info"]["session_id"]
             assert result["session_info"]["platform"] == "resonite"
-            assert result["session_info"]["osc_connected"] is True
+            assert result["session_info"]["osc_sent"] is True
 
     @pytest.mark.asyncio
     async def test_resonite_session_start_with_world(self):
@@ -108,7 +108,7 @@ class TestResoniteTools:
                 ResoniteSessionInput(session_name="test_session", world_path="resonite://TestWorld")
             )
 
-            assert result["status"] == "success"
+            assert result["status"] == "sent_unconfirmed"
             assert "initial_world" in result["session_info"]
             assert result["session_info"]["initial_world"]["path"] == "resonite://TestWorld"
 
@@ -124,9 +124,9 @@ class TestResoniteTools:
         ):
             result = await resonite_world_load(world_path="resonite://TestWorld")
 
-        assert result["status"] == "success"
+        assert result["status"] == "sent_unconfirmed"
         assert result["world"]["world_path"] == "resonite://TestWorld"
-        assert "World load command sent" in result["message"]
+        assert "not confirmed" in result["message"]
 
     @pytest.mark.asyncio
     async def test_resonite_world_load_invalid_path(self):
@@ -146,8 +146,8 @@ class TestResoniteTools:
                 AvatarControlInput(avatar_id="resonite://TestAvatar", slot=0, parameters={"happy": 0.8})
             )
 
-            assert result["status"] == "success"
-            assert "Avatar load initiated" in result["message"]
+            assert result["status"] == "sent_unconfirmed"
+            assert "not confirmed" in result["message"]
 
     @pytest.mark.asyncio
     async def test_resonite_parameter_set_success(self):
@@ -157,8 +157,8 @@ class TestResoniteTools:
 
             result = await resonite_parameter_set(parameter_name="Happy", value=0.8, avatar_slot=1)
 
-            assert result["status"] == "success"
-            assert result["message"] == "Parameter 'Happy' set to 0.8"
+            assert result["status"] == "sent_unconfirmed"
+            assert "not confirmed" in result["message"]
 
     @pytest.mark.asyncio
     async def test_resonite_protoflux_execute_success(self):
@@ -170,8 +170,8 @@ class TestResoniteTools:
                 ProtoFluxScriptInput(script_name="TestScript", script_data={"param1": "value1"})
             )
 
-            assert result["status"] == "success"
-            assert "executed" in result["message"]
+            assert result["status"] == "sent_unconfirmed"
+            assert "not confirmed" in result["message"]
 
 
 class TestIsResoniteRunning:
