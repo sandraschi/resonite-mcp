@@ -41,8 +41,19 @@ for the capability table and live-verification record).
 - `resonite_session_start(session_name?, world_path?, avatar_slot?)`
 - `resonite_session_status()`
 - `resonite_session_end()`
-- `resonite_world_load(world_path)` -- for `resrec:///` and `ressession:///` links it returns
-  `not_implemented` plus an `open_url` to click; other paths are sent over OSC
+- `resonite_world_load(world_path)` -- for `resrec:///` and `ressession:///` links it does
+  the same as `resonite_worlds("open")`; other paths are sent over OSC
+
+## Worlds (1 tool)
+`resonite_worlds(operation, link?, query?, sort?, featured?, page?, page_size?)`
+- `search` -- published worlds; every word must match a whole tag. `sort`: visits, newest, updated, random
+- `wonderful` -- hand-picked beautiful worlds (`src/resonite_mcp/wonderful_worlds.json`) with live details
+- `get` -- one world by link
+- `open` -- open a world or join a session. **Starts Resonite on this PC.** Returns `sent_unconfirmed`
+- `favorites`, `add_favorite`, `remove_favorite`, `history`, `clear_history` -- stored in `data/worlds.json`
+
+HTTP: `GET /api/worlds`, `GET /api/worlds/wonderful`, `POST /api/worlds/open`,
+`GET|POST|DELETE /api/worlds/favorites`, `GET|DELETE /api/worlds/history`.
 
 ## Avatar Control (3 tools)
 All three return `sent_unconfirmed`: they need an `OSC_Receiver` you built in-world.
@@ -80,7 +91,7 @@ need a custom in-world OSC responder; spawn/upload/delete/share return
 New since the inventory above — all live-verified:
 
 - `GET /api/system` — live MCP tool manifest (name, description, parameters
-  for each of the 86 registered tools). Backs the webapp Tools page and the
+  for each of the 87 registered tools). Backs the webapp Tools page and the
   dashboard's tool-count badge; enumerated from the FastMCP server object,
   no static copy.
 - `GET /api/world-builder/presets` + `POST /api/world-builder/build` —
@@ -113,7 +124,7 @@ await resonite_link_connect(host="localhost", port=sessions[0]["linkPort"])
 
 # Session + avatar (legacy tools)
 await resonite_session_start(session_name="MySession")
-await resonite_world_load("resrec:///U-Owner/R-record-id")  # returns open_url to click
+await resonite_world_load("resrec:///U-Owner/R-record-id")  # starts Resonite
 await resonite_avatar_load("my-avatar", slot=0)  # needs your own OSC receiver
 await resonite_parameter_set("Happy", 0.8)
 

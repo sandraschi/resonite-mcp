@@ -87,22 +87,6 @@ class TestWorldLoad:
         result = await resonite_world_load("resonite://NoSuchWorld")
         assert result["status"] == "sent_unconfirmed"
 
-    @pytest.mark.asyncio
-    @pytest.mark.parametrize(
-        ("url", "web_link"),
-        [
-            ("resrec:///U-x/R-y", "https://go.resonite.com/world/U-x/R-y"),
-            ("ressession:///S-U-x:Cafe", "https://go.resonite.com/session/S-U-x:Cafe"),
-        ],
-    )
-    async def test_real_resonite_links_get_a_usable_link(self, osc, url, web_link):
-        from resonite_mcp.tools.session import resonite_world_load
-
-        result = await resonite_world_load(url)
-        assert result["status"] == "not_implemented"
-        assert result["open_url"] == web_link
-        osc.assert_not_called()
-
     def test_http_route_uses_the_same_logic(self, osc, client):
         bad = client.post("/api/resonite/world/load", params={"world_path": "invalid://x"})
         assert bad.status_code == 400

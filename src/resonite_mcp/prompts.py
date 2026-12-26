@@ -53,8 +53,8 @@ def world_exploration():
     return (
         "Exploring a Resonite world:\n\n"
         "1. Discover public sessions via `resonite_rest_get_sessions()`\n"
-        "2. Get a link to a world or session: "
-        "`resonite_world_load(world_path='resrec:///U-Owner/R-record-id')`, then open its open_url\n"
+        "2. Search worlds with `resonite_worlds('search', query='game')` and, when the user agrees, open one "
+        "with `resonite_worlds('open', link='resrec:///U-Owner/R-record-id')` (starts Resonite)\n"
         "3. Inspect the world slot hierarchy via ResoniteLink\n"
         "4. Use arcade-style controls for movement (`/api/control/move`)\n"
         "5. Import assets via WorldLabs integration\n\n"

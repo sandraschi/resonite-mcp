@@ -5,12 +5,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [Unreleased] - 2026-12-26 - no more false successes
+## [Unreleased] - 2026-12-26 - Worlds page, no more false successes
+
+### Added
+- Worlds page: public world catalog (tag search, featured, sorting), a hand-picked "Wonderful Worlds" list,
+  Open and Join, favorites and history.
+- MCP tool `resonite_worlds` and `/api/worlds` routes for the same.
+- Join buttons on Sessions and Contacts.
 
 ### Changed
 - OSC commands (world, avatar, ProtoFlux, inventory, session start) now return `sent_unconfirmed` instead of
   `success`: Resonite never confirms them. **Breaking** for callers that check for `success`.
-- `resonite_world_load` answers `resrec:///` and `ressession:///` links with a clickable `open_url`.
+- `resonite_world_load` hands `resrec:///` and `ressession:///` links to Resonite on this PC, which starts
+  Resonite if needed.
 - WorldLabs, Blender and Unity imports report the fetched file instead of claiming an import. Fleet import
   steps now fail when nothing confirmed the import.
 - `inventory_status` no longer falls back to a mock catalog. Set `RESONITE_INVENTORY_MODE=mock` for that.

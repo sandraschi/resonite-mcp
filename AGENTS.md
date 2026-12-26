@@ -28,6 +28,7 @@ uv run python -m resonite_mcp --port 10979
 
 - **OSC** (8 tools): send/receive/monitor OSC messages
 - **Session** (4 tools): start/stop worlds and sessions
+- **Worlds** (1 tool): catalog search, hand-picked list, open/join (starts Resonite: only on request), favorites, history
 - **Avatar** (3 tools): send avatar load, parameter and ProtoFlux trigger messages (unconfirmed)
 - **Inventory** (7 tools): list/search/spawn/upload/delete/share items
 - **Plugin** (6 tools): load/unload/discover plugins
@@ -37,7 +38,7 @@ uv run python -m resonite_mcp --port 10979
 - **Integrations** (3 tools): WorldLabs/Blender/Unity asset fetch (no in-world import)
 - **Agentic** (1+): plan/execute/reason via ctx.sample()
 
-Total: 86 tools + 5 prompt templates (the counts above predate the newer modules; `GET /api/system` lists all)
+Total: 87 tools + 5 prompt templates (the counts above predate the newer modules; `GET /api/system` lists all)
 
 OSC tools return `sent_unconfirmed`: Resonite has no built-in OSC endpoints, so never report the effect as done.
 

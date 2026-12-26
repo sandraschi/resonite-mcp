@@ -23,7 +23,8 @@ Resonite MCP is an integration bridge and state-of-the-art web dashboard that co
 
 * 🤖 **AI Assistant Integration (MCP)**: Use natural language with your AI chat client to build and edit objects and slots in your live session over ResoniteLink, and to send OSC commands to receivers you built yourself.
 * 🧬 **Avatar & Biometric Tuning**: Send avatar parameters (smoothing, eye tracking, lipsync, expressions) over OSC. Send-only: your avatar needs an `OSC_Receiver` that uses them, and nothing is read back.
-* 👥 **Socials & Contacts**: Check who is online and copy the link to a friend's session (needs a Resonite cloud login). Paste the link into Resonite to join; one-click joining is planned.
+* 👥 **Socials & Contacts**: Check who is online and join a friend's session with one click (needs a Resonite cloud login).
+* 🧭 **Worlds**: Search Resonite's public world catalog by tag, browse a hand-picked list of beautiful worlds, open a world or join a running session in Resonite, and keep favorites and a history. No login needed.
 * 📦 **In-World Spawning**: Spawn shapes, lights and local mesh files into your session over ResoniteLink. Inventory search and spawn need your own in-world OSC responder; browsing the real cloud inventory from the dashboard is planned.
 * 🏠 **World Builder**: Assemble a furnished room in your live session from a form — 5 styles, 3 sizes, 4 furniture sets, spawned piece-by-piece over ResoniteLink with a full build report.
 * 📥 **Asset Downloads**: No official marketplace exists, so the page collects the real sources instead — Unity exporter, mod tools, model libraries, community links — plus the import path into Resonite.
@@ -39,7 +40,8 @@ Resonite MCP is an integration bridge and state-of-the-art web dashboard that co
 | Contacts, cloud records, cloud variables | Implemented | Needs a Resonite cloud login |
 | Avatar parameters, ProtoFlux triggers, voice macros, inventory actions | Partial | Sent over OSC; answers say `sent_unconfirmed`. Works only with an `OSC_Receiver` you built in-world |
 | WorldLabs, Blender and Unity assets | Partial | Files are fetched to this PC; drag them into Resonite to import |
-| Opening worlds, joining sessions, world catalog, favourites, history | Planned | Until then you get a `go.resonite.com` link to click |
+| World catalog, Wonderful Worlds list, favorites, history | Implemented | No login needed. Search matches whole tags only; history covers what you opened through this app |
+| Opening worlds, joining sessions | Partial | Hands the link to Resonite on this PC (Windows only) and says `sent_unconfirmed`. Not yet tried against a running Resonite |
 | VRM/GLB/FBX import, inventory upload | Not possible yet | ResoniteLink 0.13.1 has no such message |
 
 ---
@@ -111,7 +113,7 @@ For deep architectural details, setup advice, and API references, check out our 
 | :--- | :--- |
 | **[ARCHITECTURE.md](ARCHITECTURE.md)** | High-level system architecture, protocols, and port mappings |
 | **[INSTALL.md](INSTALL.md)** | Full installation paths and environment configurations |
-| **[docs/TOOLS.md](docs/TOOLS.md)** | List of the 86 Python tools and HTTP API endpoints |
+| **[docs/TOOLS.md](docs/TOOLS.md)** | List of the 87 Python tools and HTTP API endpoints |
 | **[docs/RESONITELINK_GUIDE.md](docs/RESONITELINK_GUIDE.md)** | Deep-dive into the ResoniteLink WebSocket protocol |
 | **[VR_WORLDS_COMPARISON.md](VR_WORLDS_COMPARISON.md)** | Detailed comparison between Resonite, VRChat, and Vircadia |
 | **[BUILD_AND_INHABIT_PIPELINE.md](BUILD_AND_INHABIT_PIPELINE.md)** | Automation stages from Blender/GIMP to live VR injection |

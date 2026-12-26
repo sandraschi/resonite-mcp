@@ -124,7 +124,8 @@ async def help(level: str = "basic", topic: str | None = None) -> str:
 ### Session Management
 - `resonite_session_start()` - Start new session
 - `resonite_session_status()` - Get session status
-- `resonite_world_load(path)` - Get a clickable link for a world or session
+- `resonite_world_load(path)` - Open a world or join a session (starts Resonite)
+- `resonite_worlds(operation)` - Search worlds, hand-picked list, open, favorites, history
 
 ### Avatar Control
 - `resonite_avatar_load(path)` - Send an avatar load message (unconfirmed)
@@ -171,6 +172,9 @@ The server uses portmanteau organization for >15 tools:
 - `resonite_session_status()` - Get session info
 - `resonite_world_load()` - Load world
 - `resonite_session_end()` - End session
+
+#### World Tools (`worlds.py`)
+- `resonite_worlds()` - Catalog, open/join, favorites, history
 
 #### Avatar Tools (`avatar.py`)
 - `resonite_avatar_load()` - Load avatar

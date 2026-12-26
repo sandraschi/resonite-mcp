@@ -217,7 +217,7 @@ Tools for loading and managing worlds.
 
 ### resonite_world_load
 
-Load a world in the current session.
+Open a world or join a session in Resonite on this PC. To search worlds, see `resonite_worlds` in [TOOLS.md](TOOLS.md).
 
 ```python
 await resonite_world_load(world_path)
@@ -226,7 +226,7 @@ await resonite_world_load(world_path)
 **Parameters:**
 - `world_path` (str): `resrec:///` or `ressession:///` link, or a path your OSC receiver understands
 
-**Returns:** `not_implemented` with an `open_url` for real Resonite links, otherwise `sent_unconfirmed` when the OSC message left this PC. That is not proof of any effect.
+**Returns:** `sent_unconfirmed` when the link was handed to Resonite, or the OSC message left this PC. That is not proof of any effect. Real links also carry an `open_url` for the browser.
 
 ## ProtoFlux Scripting
 
