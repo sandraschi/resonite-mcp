@@ -24,6 +24,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from resonite_mcp.services.apps_routes import register_apps_routes
+from resonite_mcp.services.worlds_routes import register_worlds_routes
 
 from . import __version__
 from .activity_log import activity_log
@@ -235,6 +236,7 @@ class MCPToolRequest(BaseModel):
 # (vends worker assumed a `router` object from the template repo's layout;
 # this module registers directly on `app`, which register_apps_routes accepts.)
 register_apps_routes(app)
+register_worlds_routes(app)
 
 
 @app.get("/api/v1/health")

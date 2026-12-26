@@ -30,6 +30,16 @@ def reset_osc_state():
     osc_recordings.clear()
 
 
+@pytest.fixture(autouse=True)
+def never_launch_resonite(monkeypatch):
+    """A test that forgets to stub the launcher must fail, not start Resonite."""
+
+    def refuse(uri):
+        raise AssertionError(f"test tried to launch {uri}")
+
+    monkeypatch.setattr("resonite_mcp.worlds._launch", refuse)
+
+
 @pytest.fixture
 def mock_osc_client():
     """Mock OSC client for testing."""

@@ -81,7 +81,7 @@ package-dir = {"" = "src"}
 where = ["src"]
 
 [tool.setuptools.package-data]
-resonite_mcp = ["assets/**/*", "templates/**/*"]
+resonite_mcp = ["*.json", "assets/**/*", "templates/**/*"]
 
 [tool.black]
 line-length = 100

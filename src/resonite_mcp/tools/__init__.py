@@ -19,6 +19,7 @@ from . import (
     system,
     vbot,
     voice_tools,
+    worlds,
 )
 
 __all__ = [
@@ -35,4 +36,5 @@ __all__ = [
     "system",
     "vbot",
     "voice_tools",
+    "worlds",
 ]

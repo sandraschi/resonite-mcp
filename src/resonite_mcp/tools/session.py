@@ -138,32 +138,28 @@ server.tool()(resonite_session_status)
 
 
 async def resonite_world_load(world_path: str) -> dict[str, Any]:
-    """Ask a custom in-world OSC receiver to load a world. The effect is never confirmed.
+    """Open a world or join a session in Resonite. The effect is never confirmed.
 
-    Resonite cannot load worlds over OSC by itself: this only works if the current world has an
-    OSC_Receiver on /resonite/world/load. Real Resonite links (resrec:/// and ressession:///) are not
-    sent; the reply carries an open_url the user can click to open the world or join the session.
+    Real Resonite links (resrec:/// and ressession:///) are handed to Resonite on this PC, which STARTS
+    Resonite if needed. Other paths go over OSC and only work if the current world has an
+    OSC_Receiver on /resonite/world/load. To find worlds, use resonite_worlds.
 
     Args:
         world_path: resrec:/// (world), ressession:/// (session), or a resonite://, file://,
                    inventory:// value your own OSC receiver understands
 
     Returns:
-        {"status": "sent_unconfirmed" | "not_implemented" | "error", "message": str, ...}
+        {"status": "sent_unconfirmed" | "error", "message": str, ...}
 
     Examples:
-        Get a clickable link: resonite_world_load("resrec:///U-Owner/R-record-id")
+        Open a world: resonite_world_load("resrec:///U-Owner/R-record-id")
         Trigger a custom receiver: resonite_world_load("resonite://MyWorld")
     """
     try:
-        for scheme, kind in (("resrec:///", "world"), ("ressession:///", "session")):
-            if world_path.startswith(scheme):
-                return {
-                    "status": "not_implemented",
-                    "message": f"Opening a {kind} from here is not implemented yet. Open open_url in a browser.",
-                    "world_path": world_path,
-                    "open_url": f"https://go.resonite.com/{kind}/{world_path.removeprefix(scheme)}",
-                }
+        if world_path.startswith(("resrec:", "ressession:")):
+            from ..worlds import open_link
+
+            return await open_link(world_path)
 
         # Validate world path format
         if not world_path.startswith(("resonite://", "file://", "inventory://")):

@@ -1,0 +1,419 @@
+{
+	"checked_on": "2026-12-26",
+	"worlds": [
+		{
+			"link": "resrec:///U-Kulza/R-df7cbc92-3efc-472c-a87f-569d19b0568b",
+			"name": "Redwood Mansion Pool",
+			"category": "house",
+			"why": "Modern redwood mansion with an indoor pool, inspired by architect Norman Jaffe. Featured by Resonite."
+		},
+		{
+			"link": "resrec:///U-Enverex/R-bce8a9b3-f42c-410d-89aa-bf066f5995f7",
+			"name": "Comfy Cliffside",
+			"category": "house",
+			"why": "Warm bedroom and lounge behind glass, with a stormy sea below. Featured by Resonite."
+		},
+		{
+			"link": "resrec:///U-Kulza/R-8bf146c9-9f19-4f0d-b7ba-7e9168644ab7",
+			"name": "72 Groove Lake",
+			"category": "house",
+			"why": "Space-age lakeside lounge in red and wood. Featured by Resonite."
+		},
+		{
+			"link": "resrec:///U-Kulza/R-2febd078-f55a-4482-a258-ec37cdb83c32",
+			"name": "High Tech Home",
+			"category": "house",
+			"why": "Retrofuturistic 70s home. Featured by Resonite."
+		},
+		{
+			"link": "resrec:///U-zahndy/R-7532b174-5d26-4f87-bb96-32a3227c5db2",
+			"name": "Watermarke Tower",
+			"category": "house",
+			"why": "Glass penthouse high above Los Angeles, after the film Her. Featured by Resonite."
+		},
+		{
+			"link": "resrec:///U-dfgHiatus/R-8a86bc7b-e5ed-4052-955c-1394d8623461",
+			"name": "4Room",
+			"category": "house",
+			"why": "Loft with bedroom, kitchen and a city view. Featured by Resonite."
+		},
+		{
+			"link": "resrec:///U-Enverex/R-4f5e6687-9d3f-423e-90f2-07a7aea0daae",
+			"name": "Island Villa",
+			"category": "house",
+			"why": "Bright modern villa in a garden."
+		},
+		{
+			"link": "resrec:///G-1PKo3MiLeDY/R-e55b7c06-2872-42e3-bdca-991a5799f778",
+			"name": "A home in the mountains (cozy night version)",
+			"category": "house",
+			"why": "Rounded mountain retreat at night."
+		},
+		{
+			"link": "resrec:///U-Ferrin/R-2f2765f8-f6bb-4542-a1c1-b6bc86991917",
+			"name": "Beechbark Cabin",
+			"category": "house",
+			"why": "Small arctic cabin with a stove. Featured by Resonite."
+		},
+		{
+			"link": "resrec:///U-Mogshade/R-7648a2e9-e580-4523-86e7-d71d1accd4c0",
+			"name": "🍁 Maple House 🍁",
+			"category": "house",
+			"why": "Japanese house open to its garden."
+		},
+		{
+			"link": "resrec:///U-1QMdgxgPTw8/R-48b1dfa2-b9b3-4e81-8cd2-a72bb688eee9",
+			"name": "Loft Apartment",
+			"category": "house",
+			"why": "Brick loft with tall windows."
+		},
+		{
+			"link": "resrec:///U-1NUpgZrO3FY/R-269243f5-39bc-43aa-977b-b7a07afe132a",
+			"name": "Harbor Studio | PlayStation Home",
+			"category": "house",
+			"why": "White studio on a sunny harbor, rebuilt from PlayStation Home."
+		},
+		{
+			"link": "resrec:///U-AlphaNeon/R-e714f02d-14b4-4a41-ada9-26af3c4e2c93",
+			"name": "After Glow",
+			"category": "house",
+			"why": "Neon-lit city apartment for relaxing."
+		},
+		{
+			"link": "resrec:///U-Enverex/R-4e6638ad-ee98-4665-9dae-a3e6374a4037",
+			"name": "The Hallwyl Museum",
+			"category": "architecture",
+			"why": "Palatial rooms of Stockholm's Hallwyl Museum: tapestries, gilding and a painted ceiling. Featured by Resonite."
+		},
+		{
+			"link": "resrec:///U-ultrawidegamer/R-873a6e02-fd3a-40da-b5e9-336ed39939da",
+			"name": "Lumos",
+			"category": "architecture",
+			"why": "Lighting demo set in the classic Sponza courtyard: carved stone arches in soft daylight."
+		},
+		{
+			"link": "resrec:///U-doooma/R-41fd9918-03e4-4c94-bb7e-2e18265c5a0d",
+			"name": "Tartaria City [mmc26]",
+			"category": "architecture",
+			"why": "Night city of ornate towers and glowing windows."
+		},
+		{
+			"link": "resrec:///U-mirpasec/R-e457f36a-e3d7-40ea-a718-4de72868761c",
+			"name": "트리시온(Trixion) 유사한 월드",
+			"category": "architecture",
+			"why": "Vast sanctuary platform under streaming stars. Featured by Resonite."
+		},
+		{
+			"link": "resrec:///U-Virgil/R-a821872a-55bd-42f0-9450-5f0f15f90220",
+			"name": "Abydos | Stargate SG:1",
+			"category": "architecture",
+			"why": "Torch-lit Egyptian halls from Stargate. Featured by Resonite."
+		},
+		{
+			"link": "resrec:///G-Creator-Jam/R-b2c85d07-b6b8-4d47-96e1-2031f7b95c83",
+			"name": "CJ New Year's Eve 2023",
+			"category": "architecture",
+			"why": "Art deco ballroom with a gold lattice ceiling, built for a New Year's party. Featured by Resonite."
+		},
+		{
+			"link": "resrec:///G-HardLight/R-83a1d563-a903-4520-b372-2b7e16ff4b40",
+			"name": "HL Crystal Skies",
+			"category": "architecture",
+			"why": "Steampunk airship. A game for 3 or more players. Featured by Resonite."
+		},
+		{
+			"link": "resrec:///U-Enverex/R-a57efb88-7212-4fd2-b262-df41404ea11a",
+			"name": "Ancient Temple",
+			"category": "architecture",
+			"why": "Overgrown temple ruins in the mountains."
+		},
+		{
+			"link": "resrec:///U-Miss-Molly/R-e203274f-1add-408b-bf2f-7f6f7a5e5bfe",
+			"name": "Wizard's Library",
+			"category": "architecture",
+			"why": "Vaulted library with vines and a marble floor."
+		},
+		{
+			"link": "resrec:///U-tanossy/R-d8fae897-2dbe-4c64-a2e4-b12288d39f0c",
+			"name": "仏間? - Temple?",
+			"category": "architecture",
+			"why": "Tatami hall with heavy timber beams."
+		},
+		{
+			"link": "resrec:///U-Enverex/R-973a3778-1d15-45c5-a157-5b447af01a91",
+			"name": "Dark City 2",
+			"category": "architecture",
+			"why": "Dark cyberpunk street in neon."
+		},
+		{
+			"link": "resrec:///U-1O5NYXMpMSu/R-5fcfee3f-623b-4c00-bd22-1a49c27c4849",
+			"name": "Nexagon Space Station",
+			"category": "architecture",
+			"why": "Ring-shaped space station with parks. Featured by Resonite."
+		},
+		{
+			"link": "resrec:///U-Frooxius/R-7640be41-c9f7-4ac9-b61d-21f784a31a49",
+			"name": "Karlstejn Castle - Gaussian Splat",
+			"category": "architecture",
+			"why": "Photo-real scan of Karlstejn Castle in Czechia, by Resonite's lead developer."
+		},
+		{
+			"link": "resrec:///U-HamoCorp/R-25714600-64e5-461b-b4e5-4d0fdda8fab7",
+			"name": "SERAPHIM",
+			"category": "art",
+			"why": "Eerie, richly furnished corridors. MMC 2026 winner, Art.",
+			"source": "https://wiki.resonite.com/MMC_2026"
+		},
+		{
+			"link": "resrec:///U-1RbJzTRrcLg/R-27488e4c-6ab6-49b9-ad08-1109736e9ed6",
+			"name": "百鬼夜行 -化猫譚- Tales of a Mystic Cat",
+			"category": "art",
+			"why": "Animated Japanese ghost tale among spider lilies. MMC 2024 winner, Art.",
+			"source": "https://wiki.resonite.com/MMC_2024"
+		},
+		{
+			"link": "resrec:///G-Bright-Spark/R-fe4e5a50-463a-4188-83e5-dd74e7981d6a",
+			"name": "Photon Fantasy",
+			"category": "art",
+			"why": "Showcase of particle and light effects. MMC 2025 winner, Art.",
+			"source": "https://wiki.resonite.com/MMC_2025"
+		},
+		{
+			"link": "resrec:///U-Ku-Ambientflow/R-0dd0316e-ed30-4466-a2f9-7ea12887e9cf",
+			"name": "Ambient Symphony MMC24",
+			"category": "art",
+			"why": "Glowing kites and shapes that are instruments. MMC 2024 honorable mention, Art.",
+			"source": "https://wiki.resonite.com/MMC_2024"
+		},
+		{
+			"link": "resrec:///U-Gunnar0/R-1b5a7750-72d1-443f-a636-7ce75930fd74",
+			"name": "The Fracture",
+			"category": "art",
+			"why": "Magenta storm over a broken sci-fi landscape. MMC 2024 honorable mention, Art.",
+			"source": "https://wiki.resonite.com/MMC_2024"
+		},
+		{
+			"link": "resrec:///U-Torazo/R-f322ba30-b51e-41e7-a320-b2f34e0949cc",
+			"name": "Pulse in the ground.",
+			"category": "art",
+			"why": "Bold patterned murals. Warning: gives a sense of falling. MMC 2026 honorable mention, Art.",
+			"source": "https://wiki.resonite.com/MMC_2026"
+		},
+		{
+			"link": "resrec:///G-NETA/R-c60d975d-7b3e-4314-90d1-f9417caa96aa",
+			"name": "Four Symbols",
+			"category": "art",
+			"why": "The four Chinese guardian beasts, staged in a red hall. MMC 2025 honorable mention, Art.",
+			"source": "https://wiki.resonite.com/MMC_2025"
+		},
+		{
+			"link": "resrec:///U-Torazo/R-fdee1f93-e526-45de-86c2-5fa870cddada",
+			"name": "登竜門 / Dragon Gate",
+			"category": "art",
+			"why": "Ink-brush dragon rising through clouds. Featured by Resonite."
+		},
+		{
+			"link": "resrec:///U-Torazo/R-2b85f0d3-89c7-4603-a63f-f19c159e1884",
+			"name": "Ambient Creatures World.",
+			"category": "art",
+			"why": "Luminous creatures in a deep green dream."
+		},
+		{
+			"link": "resrec:///U-Torazo/R-7bc24376-dc13-437f-8559-e14cee6e0fb3",
+			"name": "Harvest Moon - drawing -",
+			"category": "art",
+			"why": "A moonlit scene drawn in ink."
+		},
+		{
+			"link": "resrec:///U-EroSensei/R-5445e081-77a9-4dfe-9c52-326c97c2efbf",
+			"name": "Cid Art Showcase 2023",
+			"category": "art",
+			"why": "Gallery pavilion painted all over in burning color."
+		},
+		{
+			"link": "resrec:///U-1PT74AaCi92/R-3b5853e4-6b65-478a-9865-a65c61a9b5e6",
+			"name": "Gallery yomogi",
+			"category": "art",
+			"why": "Illustrations shown in a quiet tatami house."
+		},
+		{
+			"link": "resrec:///G-Rucios-Crew/R-e8de7e45-f8ed-4ff6-b1c4-2d6ebb73b08e",
+			"name": "[MMC23] Luminance",
+			"category": "art",
+			"why": "Field of white flowers at dusk."
+		},
+		{
+			"link": "resrec:///U-1O4IcGhlKSm/R-60d22062-eade-45bd-a973-007b5f0189f5",
+			"name": "CMA Open Access Art Exhibition [MMC 2025]",
+			"category": "art",
+			"why": "Works from the Cleveland Museum of Art in an elegant rotunda."
+		},
+		{
+			"link": "resrec:///G-1OK9tER6Yxk/R-5c6c311f-63e6-49c8-b807-80471babd299",
+			"name": "Essentially a Cherry Blossom Forest",
+			"category": "nature",
+			"why": "Walk under cherry trees in full bloom."
+		},
+		{
+			"link": "resrec:///U-Zyro1331/R-8060ce1f-76f9-4f66-9b08-ac151151de3e",
+			"name": "Cozy Forest (Zyro's Dawn Remix)",
+			"category": "nature",
+			"why": "Mossy woodland at dawn."
+		},
+		{
+			"link": "resrec:///U-Napo/R-b545417a-0b25-4f01-8d94-00af71a9f83c",
+			"name": "Viridian Island",
+			"category": "nature",
+			"why": "Old trees, tents and lamplight on an autumn island."
+		},
+		{
+			"link": "resrec:///U-KPere/R-340bed55-d268-4d92-bdbb-acceb961b1d4",
+			"name": "Scenery with Gondola「ゴンドラのある風景」",
+			"category": "nature",
+			"why": "Canal, gondolas and moonlit houses."
+		},
+		{
+			"link": "resrec:///U-GK3D/R-53798cfd-a9bb-47e9-beab-486e0cc71b92",
+			"name": "FrogBog🐸 • Winter Touchup",
+			"category": "nature",
+			"why": "Friendly swamp, currently under snow and ice. Featured by Resonite."
+		},
+		{
+			"link": "resrec:///U-RueShejn/R-a2e86ddb-3dfa-48bb-80c3-3aa15c426475",
+			"name": "Dunes",
+			"category": "nature",
+			"why": "Desert camp among red dunes. Featured by Resonite."
+		},
+		{
+			"link": "resrec:///U-1TMXXIiNJwW/R-86443c16-bded-4423-8d80-52523142b9f6",
+			"name": "Geothermal Cliffs [mmc25]",
+			"category": "nature",
+			"why": "Hidden hot spring among red rock arches at sunset."
+		},
+		{
+			"link": "resrec:///U-Virgil/R-8eee382c-7a54-45ba-9339-ab7f94c7801d",
+			"name": "Avali Campsite in the Woods",
+			"category": "nature",
+			"why": "Snowy campsite between fir trees."
+		},
+		{
+			"link": "resrec:///G-Resonite-Team/R-019ffe06-bf15-719b-9030-fdb5c90b0efe",
+			"name": "🌴Sojourner Isles",
+			"category": "nature",
+			"why": "Resonite's own tropical island. Featured by Resonite."
+		},
+		{
+			"link": "resrec:///G-1StJATqZXay/R-01a1e2f2-6484-751f-bba6-e2f80c1bb9fa",
+			"name": "Islands of Resonite: Convention",
+			"category": "nature",
+			"why": "Floating islands around a geode volcano, home of a convention. Featured by Resonite."
+		},
+		{
+			"link": "resrec:///U-MIRA-sk/R-01a0b48f-0ab8-7746-9360-b686d38a144f",
+			"name": "Stay Awhile",
+			"category": "nature",
+			"why": "Campfire by a moonlit lake. Featured by Resonite."
+		},
+		{
+			"link": "resrec:///U-Ryuvi/R-019e9160-e1a4-7284-8122-2ddf67ce45fc",
+			"name": "The Luminous Glade",
+			"category": "nature",
+			"why": "Violet cave with glowing plants. Featured by Resonite."
+		},
+		{
+			"link": "resrec:///G-Team-VibeZ/R-f6d8652e-13e1-45e1-8244-332fcec7eca4",
+			"name": "Warden's Crater",
+			"category": "nature",
+			"why": "Shattered hideout inside a wind vortex, with helicopters to fly. MMC 2026 winner, World: Misc.",
+			"source": "https://wiki.resonite.com/MMC_2026"
+		},
+		{
+			"link": "resrec:///U-Kulza/R-5ab1c68e-cb06-401c-a993-822c7389a186",
+			"name": "Sound Egg",
+			"category": "cafe",
+			"why": "Cozy record store, the most visited world on this list. Featured by Resonite."
+		},
+		{
+			"link": "resrec:///U-NatBard/R-801c8ba5-a717-4c10-82b7-892c04b18126",
+			"name": "Beanz Coffee & Chill (Updated)",
+			"category": "cafe",
+			"why": "Coffee bar where you brew your own, with art on the walls. Featured by Resonite."
+		},
+		{
+			"link": "resrec:///U-JustDalek-/R-019d5193-d1b1-73e1-8bbd-7dc32a2e6a6f",
+			"name": "Dalek's Cafe - mao mao!",
+			"category": "cafe",
+			"why": "Glass corner cafe at sunset. Featured by Resonite."
+		},
+		{
+			"link": "resrec:///U-AmeliaFaust/R-141a9f43-4e1d-4625-bc9a-458a6d264339",
+			"name": "Amelia's Tea Shop",
+			"category": "cafe",
+			"why": "Hand-painted tea shop by the water. MMC 2026 winner, World: Social, small team.",
+			"source": "https://wiki.resonite.com/MMC_2026"
+		},
+		{
+			"link": "resrec:///G-Team-VibeZ/R-75459ce7-1ed5-4ada-8e14-8dd781445320",
+			"name": "Shadowed Cove MMC25",
+			"category": "cafe",
+			"why": "Sheltered cove with warm meals and oddities. Its preview picture is black. MMC 2025 winner, World: Social, large team.",
+			"source": "https://wiki.resonite.com/MMC_2025"
+		},
+		{
+			"link": "resrec:///U-GearBell/R-65be1681-b574-45d0-9d87-1b8afef47231",
+			"name": "Festive Tavern - Brawlers Delight",
+			"category": "cafe",
+			"why": "Big wooden tavern with a fireplace, and weapons for a brawl."
+		},
+		{
+			"link": "resrec:///U-OnyxBlack/R-019f28b5-6da1-7408-98e0-ba16c161e8cb",
+			"name": "The Snowside Inn",
+			"category": "cafe",
+			"why": "Candle-lit fantasy inn. Featured by Resonite."
+		},
+		{
+			"link": "resrec:///U-akiRAM/R-668ade3c-e42e-4f11-b7a7-a88accf9976b",
+			"name": "居酒屋 Izakaya",
+			"category": "cafe",
+			"why": "Roomy Japanese pub in warm wood."
+		},
+		{
+			"link": "resrec:///U-tanossy/R-f9436518-0367-448c-aabd-532613b19f55",
+			"name": "Izakaya raku",
+			"category": "cafe",
+			"why": "Tiny, finely detailed Japanese counter bar. MMC 2026 honorable mention, World: Social.",
+			"source": "https://wiki.resonite.com/MMC_2026"
+		},
+		{
+			"link": "resrec:///U-89ce538e-df25-47d1-b719-65dc752af308/R-198bb0a3-ee6c-4037-b3aa-fb973dcfc084",
+			"name": "ほまれBAR 初見さん歓迎",
+			"category": "cafe",
+			"why": "Colorful bar full of bottles and lanterns."
+		},
+		{
+			"link": "resrec:///U-Meangecko/R-f6f88948-82a1-4a35-9af2-64efda2a67bc",
+			"name": "The honey bear bakery",
+			"category": "cafe",
+			"why": "Cheerful bakery with a full counter."
+		},
+		{
+			"link": "resrec:///U-karasutengu/R-607cc85f-b110-4c97-ae60-60fadb86a737",
+			"name": "Board Game Cafe",
+			"category": "cafe",
+			"why": "Relaxed cafe for board games."
+		},
+		{
+			"link": "resrec:///G-United-Space-Force-N/R-a10d55af-513b-44ed-bee4-2462262a0649",
+			"name": "Underwater Lounge - USFN Meetup Venue",
+			"category": "cafe",
+			"why": "Checkered lounge under a glass dome on the seabed. Featured by Resonite."
+		},
+		{
+			"link": "resrec:///U-HamoCorp/R-fef1033f-f84f-4e9d-b579-7821c92d7e36",
+			"name": "Cosy Train",
+			"category": "cafe",
+			"why": "Whimsical night train with cushions and city lights. MMC 2024 honorable mention, World: Social.",
+			"source": "https://wiki.resonite.com/MMC_2024"
+		}
+	]
+}

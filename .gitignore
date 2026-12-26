@@ -75,6 +75,9 @@ data/backups/
 # Spawn registry (runtime record of webapp-spawned slots, rebuilt live - never commit)
 data/spawn_registry.json
 
+# Favorites and history of the Worlds page (personal)
+data/worlds.json
+
 # Assess reports (regenerable snapshots; timestamp is the committed audit trail)
 reports/
 
