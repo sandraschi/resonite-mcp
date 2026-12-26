@@ -10,9 +10,10 @@ export function Control() {
 	);
 	const [lastMove, setLastMove] = useState({ x: 0, y: 0 });
 	const leftJoystickRef = useRef<HTMLDivElement>(null);
-	const rightJoystickRef = useRef<HTMLDivElement>(null);
 
-	const moveMutation = useMutation({
+	// `mutate` is stable across renders; the mutation object is not, and using it as an
+	// effect dependency rebuilt the joystick on every render.
+	const { mutate: move, data: moveResult } = useMutation({
 		mutationFn: async (move: { x: number; y: number }) => {
 			const resp = await fetch(apiUrl("/api/control/move"), {
 				method: "POST",
@@ -41,29 +42,21 @@ export function Control() {
 			if (moveTimer.current) return;
 
 			moveTimer.current = window.setTimeout(() => {
-				moveMutation.mutate({ x, y });
+				move({ x, y });
 				moveTimer.current = null;
 			}, 100); // 10Hz movement updates
 		},
-		[moveMutation],
+		[move],
 	);
 
 	useEffect(() => {
-		if (!leftJoystickRef.current || !rightJoystickRef.current) return;
+		if (!leftJoystickRef.current) return;
 
 		const leftManager = nipplejs.create({
 			zone: leftJoystickRef.current,
 			mode: "static",
 			position: { left: "50%", top: "50%" },
 			color: "#6366f1",
-			size: 150,
-		});
-
-		const rightManager = nipplejs.create({
-			zone: rightJoystickRef.current,
-			mode: "static",
-			position: { left: "50%", top: "50%" },
-			color: "#ec4899",
 			size: 150,
 		});
 
@@ -75,18 +68,17 @@ export function Control() {
 		});
 
 		leftManager.on("end", () => {
+			// Drop a queued update, or it would arrive after the stop and keep the avatar moving.
+			if (moveTimer.current) window.clearTimeout(moveTimer.current);
+			moveTimer.current = null;
 			setLastMove({ x: 0, y: 0 });
-			moveMutation.mutate({ x: 0, y: 0 });
+			move({ x: 0, y: 0 });
 		});
-
-		// Right joystick could be for rotation/look if implemented in backend
-		// For now we only use left for movement.
 
 		return () => {
 			leftManager.destroy();
-			rightManager.destroy();
 		};
-	}, [moveMutation, sendMove]);
+	}, [move, sendMove]);
 
 	const toggleView = () => {
 		const next = viewType === "first-person" ? "third-person" : "first-person";
@@ -106,7 +98,7 @@ export function Control() {
 							Avatar Control
 						</h1>
 						<p className="text-sm text-muted-foreground">
-							Virtual joysticks for mobile or desktop remote control.
+							Virtual joystick for mobile or desktop remote control.
 						</p>
 					</div>
 				</div>
@@ -130,8 +122,14 @@ export function Control() {
 								<a href="/help" className="text-indigo-400 hover:underline">
 									Help page
 								</a>{" "}
-								for the circuit diagram.
+								for setup details. Values are sent over OSC and never confirmed:
+								without that setup nothing moves.
 							</p>
+							{moveResult?.status === "error" && (
+								<p role="alert" className="text-xs text-rose-400">
+									{moveResult.message}
+								</p>
+							)}
 						</div>
 					</div>
 				</div>
@@ -164,14 +162,10 @@ export function Control() {
 					</div>
 				</div>
 
-				{/* Right Joystick - Look (Placeholder) */}
+				{/* View toggle */}
 				<div className="rounded-3xl border border-border bg-card/50 p-8 flex flex-col items-center justify-center gap-6 shadow-2xl relative overflow-hidden group">
 					<div className="absolute inset-0 bg-gradient-to-br from-pink-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-					<h3 className="text-lg font-bold text-pink-300">Vision</h3>
-					<div
-						ref={rightJoystickRef}
-						className="h-48 w-48 rounded-full bg-black/40 border border-white/5 shadow-inner relative touch-none"
-					/>
+					<h3 className="text-lg font-bold text-pink-300">View</h3>
 					<div className="flex flex-col gap-2 w-full">
 						<button
 							onClick={toggleView}
@@ -190,39 +184,6 @@ export function Control() {
 								? "Switch to Third Person"
 								: "Switch to First Person"}
 						</button>
-					</div>
-				</div>
-
-				{/* Settings & Info */}
-				<div className="rounded-3xl border border-border bg-card/50 p-8 flex flex-col gap-6 shadow-2xl">
-					<h3 className="text-lg font-bold text-foreground">
-						Control Settings
-					</h3>
-
-					<div className="space-y-4">
-						<div className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/5">
-							<span className="text-sm text-foreground">Deadzone</span>
-							<span className="text-xs text-muted-foreground">0.10</span>
-						</div>
-						<div className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/5">
-							<span className="text-sm text-foreground">Sensitivity</span>
-							<span className="text-xs text-muted-foreground">1.0x</span>
-						</div>
-						<div className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/5">
-							<span className="text-sm text-foreground">Invert Y-Axis</span>
-							<div className="h-5 w-10 rounded-full bg-white/10 relative cursor-not-allowed">
-								<div className="absolute left-1 top-1 h-3 w-3 rounded-full bg-muted" />
-							</div>
-						</div>
-					</div>
-
-					<div className="mt-auto space-y-2">
-						<div className="text-xs text-center text-muted-foreground">
-							Connected via <strong>OSC/HTTP</strong>
-						</div>
-						<div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
-							<div className="h-full bg-green-500/50 w-full" />
-						</div>
 					</div>
 				</div>
 			</div>

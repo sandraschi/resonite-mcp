@@ -88,10 +88,13 @@ export function IoPage() {
 			});
 			const data = (await r.json().catch(() => null)) as {
 				detail?: string;
+				message?: string;
 			} | null;
 			if (!r.ok) throw new Error(data?.detail || "Spawn failed");
 			return data;
 		},
+		onSuccess: (data) => setUploadMsg(data?.message ?? null),
+		onError: (e: Error) => setUploadMsg(e.message),
 	});
 
 	const deleteMutation = useMutation({
@@ -106,11 +109,16 @@ export function IoPage() {
 			});
 			const data = (await r.json().catch(() => null)) as {
 				detail?: string;
+				message?: string;
 			} | null;
 			if (!r.ok) throw new Error(data?.detail || "Delete failed");
 			return data;
 		},
-		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["inventory"] }),
+		onSuccess: (data) => {
+			setUploadMsg(data?.message ?? null);
+			queryClient.invalidateQueries({ queryKey: ["inventory"] });
+		},
+		onError: (e: Error) => setUploadMsg(e.message),
 	});
 
 	const items: InventoryItem[] = inventory?.items || [];

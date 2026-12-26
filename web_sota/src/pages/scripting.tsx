@@ -6,7 +6,6 @@ import {
 	Code2,
 	Cpu,
 	History,
-	Play,
 	Save,
 	Terminal,
 	Trash2,
@@ -15,15 +14,16 @@ import { useState } from "react";
 
 const MACRO_KEY = "resonite-script-macros";
 
+// Build plans to follow in-world. There is no text scripting language for ProtoFlux.
 const TEMPLATES: Record<string, string> = {
 	"World Audio Duck":
-		'// World Audio Duck — lower world volume while a user talks\n// target: world_audio\n\nawait resonite.spawn("AudioDuck", {\n  duckedVolume: 0.2,\n  releaseMs: 800,\n});',
+		"World Audio Duck: lower the world volume while a user talks\n\n1. Read the talking user's voice volume.\n2. Compare it with a threshold.\n3. Smooth the result so it releases slowly (about 0.8 s).\n4. Drive the world audio volume between 1.0 and 0.2.",
 	"Avatar Parameter Sync":
-		'// Avatar Parameter Sync — mirror a driver value to an avatar parameter\n// target: local_avatar\n\nawait resonite.spawn("ParameterSync", {\n  source: "Voice_Volume",\n  target: "Glow_Intensity",\n});',
+		"Avatar Parameter Sync: mirror a value to an avatar parameter\n\n1. Read the source value (for example voice volume).\n2. Scale it to the range the target expects.\n3. Drive the target field (for example glow intensity).",
 	"Material Pulse":
-		'// Material Pulse — pulse emissive on the beat of world time\n// target: selected_slot\n\nawait resonite.spawn("MaterialPulse", {\n  periodSeconds: 2.0,\n  intensity: 1.5,\n});',
+		"Material Pulse: pulse emissive with world time\n\n1. Take world time and divide by the period (2 s).\n2. Feed it through a sine and remap to 0..1.\n3. Multiply the emissive colour by it (intensity 1.5).\n4. Drive the material's emissive colour.",
 	"OSC Message Relay":
-		'// OSC Message Relay — forward a Resonite event to an external OSC app\n// target: world_root\n\nawait resonite.spawn("OSCRelay", {\n  host: "127.0.0.1",\n  port: 9000,\n  address: "/resonite/event",\n});',
+		"OSC Message Relay: forward a Resonite event to an external OSC app\n\n1. Set up an OSC sender in the world: host 127.0.0.1 and the app's port.\n2. Pick an address, for example /resonite/event.\n3. Fire the send from the event you care about.",
 };
 
 function loadMacros(): Record<string, string> {
@@ -38,7 +38,7 @@ function loadMacros(): Record<string, string> {
 
 export function ScriptingPage() {
 	const [script, setScript] = useState(
-		'// ProtoFlux Script Template\n// target: local_avatar\n\nawait resonite.spawn("LogNode", { text: "Hello from MCP!" });',
+		"What should this ProtoFlux graph do?\n\nInputs:\nLogic:\nOutputs:",
 	);
 	const [logs, setLogs] = useState<
 		{ type: "info" | "error" | "success"; msg: string; time: string }[]
@@ -62,7 +62,7 @@ export function ScriptingPage() {
 	};
 
 	const saveMacro = () => {
-		const name = `Macro ${Object.keys(macros).length + 1}`;
+		const name = `Note ${Object.keys(macros).length + 1}`;
 		const next = { ...macros, [name]: script };
 		setMacros(next);
 		try {
@@ -95,30 +95,22 @@ export function ScriptingPage() {
 						<Terminal className="w-6 h-6 text-orange-400" />
 					</div>
 					<div>
-						<h2 className="text-xl font-bold text-white">Logic & Scripting</h2>
+						<h2 className="text-xl font-bold text-white">ProtoFlux Notes</h2>
 						<p className="text-sm text-slate-500">
-							Bridge external logic to Resonite's ProtoFlux engine
+							Plan ProtoFlux graphs and save them in this browser. Nothing here
+							runs in Resonite.
 						</p>
 					</div>
 				</div>
 				<div className="flex items-center gap-2">
 					<button
-						title="Save current script as a local macro"
-						aria-label="Save current script as a macro"
+						title="Save this note in the browser"
+						aria-label="Save this note"
 						onClick={saveMacro}
 						className="flex items-center gap-2 bg-white/[0.05] hover:bg-white/[0.1] text-white px-4 py-2 rounded-xl text-sm font-medium transition-all border border-white/[0.08] active:scale-95"
 					>
 						<Save className="w-4 h-4" />
-						Save Macro
-					</button>
-					<button
-						title="Arbitrary script execution isn't exposed by the backend — only named ProtoFlux presets can run (see ProtoFlux page)"
-						aria-label="Execute the current script in Resonite (unavailable)"
-						disabled
-						className="flex items-center gap-2 bg-orange-500 text-white px-6 py-2 rounded-xl text-sm font-bold transition-all shadow-lg shadow-orange-500/20 disabled:opacity-50 disabled:cursor-not-allowed"
-					>
-						<Play className="w-4 h-4" />
-						Execute
+						Save Note
 					</button>
 				</div>
 			</div>
@@ -131,7 +123,7 @@ export function ScriptingPage() {
 								<div className="flex items-center gap-2">
 									<div className="w-2 h-2 rounded-full bg-orange-400 animate-pulse" />
 									<span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-										Scratchpad.js
+										Scratchpad
 									</span>
 								</div>
 							</div>
@@ -140,16 +132,16 @@ export function ScriptingPage() {
 									UTF-8
 								</span>
 								<span className="text-[10px] text-slate-600 font-mono">
-									Javascript / ProtoFlux
+									Plain text
 								</span>
 							</div>
 						</div>
 						<div className="flex-1 relative">
 							<textarea
 								value={script}
-								title="Script Editor"
-								aria-label="Write ProtoFlux script here"
-								placeholder="// ProtoFlux Script Template..."
+								title="Note editor"
+								aria-label="Write ProtoFlux notes here"
+								placeholder="Describe the graph..."
 								onChange={(e) => {
 									setScript(e.target.value);
 									updateCursor(e.target);
@@ -199,13 +191,13 @@ export function ScriptingPage() {
 						<div className="flex items-center gap-2 text-slate-400">
 							<History className="w-4 h-4" />
 							<h3 className="text-xs font-bold uppercase tracking-widest">
-								Execution Logs
+								Activity
 							</h3>
 						</div>
 						<div className="space-y-2 max-h-48 overflow-y-auto pr-2 custom-scrollbar">
 							{logs.length === 0 ? (
 								<p className="text-xs text-slate-600 italic py-4 text-center">
-									No logs recorded in this session
+									Nothing saved or loaded yet
 								</p>
 							) : (
 								logs.map((log) => (
@@ -237,12 +229,12 @@ export function ScriptingPage() {
 					<div className="glass-card p-4 space-y-4">
 						<h3 className="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2">
 							<Cpu className="w-3.5 h-3.5" />
-							Runtime Stats
+							Counts
 						</h3>
 						<div className="grid grid-cols-2 gap-4">
 							<div className="p-3 bg-white/[0.02] rounded-xl border border-white/[0.05]">
 								<span className="block text-[10px] text-slate-500 uppercase font-bold">
-									Macros
+									Saved notes
 								</span>
 								<span className="text-lg font-bold text-white">
 									{Object.keys(macros).length}
@@ -262,7 +254,7 @@ export function ScriptingPage() {
 					<div className="glass-card p-4 space-y-4">
 						<h3 className="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2">
 							<BookOpen className="w-3.5 h-3.5" />
-							Logic Templates
+							Build plans
 						</h3>
 						<div className="space-y-2">
 							{Object.entries(TEMPLATES).map(([name]) => (
@@ -291,7 +283,7 @@ export function ScriptingPage() {
 						{Object.keys(macros).length > 0 && (
 							<div className="space-y-2 pt-2 border-t border-white/[0.05]">
 								<h4 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest px-1">
-									Saved macros
+									Saved notes
 								</h4>
 								{Object.entries(macros).map(([name, body]) => (
 									<div
@@ -326,20 +318,18 @@ export function ScriptingPage() {
 						<div className="flex items-center gap-2 text-orange-400">
 							<Code2 className="w-4 h-4" />
 							<h3 className="text-xs font-bold uppercase tracking-widest">
-								MCP Direct Connection
+								Triggering a graph from outside
 							</h3>
 						</div>
 						<p className="text-xs text-slate-400 leading-relaxed">
-							Resonite logic can trigger MCP tools directly via the{" "}
-							<span className="text-orange-400 font-mono">mcp_exec</span> node.
-							This allows for in-world interactions to control your local system
-							or cloud services.
+							Add an OSC_Receiver to your world or avatar, then send to its
+							address from the OSC page. Resonite sends no confirmation back.
 						</p>
 						<a
-							href="/help"
+							href="/osc"
 							className="text-[10px] text-orange-400 font-bold uppercase tracking-wider hover:underline"
 						>
-							Learn more in Docs
+							Open the OSC page
 						</a>
 					</div>
 				</div>

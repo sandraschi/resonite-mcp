@@ -3,7 +3,6 @@ import {
 	AlertCircle,
 	ArrowRight,
 	Box,
-	CheckCircle2,
 	Cpu,
 	Globe2,
 	RefreshCw,
@@ -19,7 +18,7 @@ interface IntegrationCardProps {
 	icon: React.ElementType;
 	onAction: () => void;
 	isLoading?: boolean;
-	isSuccess?: boolean;
+	notice?: string;
 	isError?: boolean;
 	error?: string;
 	buttonText: string;
@@ -35,7 +34,7 @@ function IntegrationCard({
 	icon: Icon,
 	onAction,
 	isLoading,
-	isSuccess,
+	notice,
 	isError,
 	error,
 	buttonText,
@@ -77,10 +76,13 @@ function IntegrationCard({
 						/>
 					</div>
 				)}
-				{isSuccess && (
-					<div className="flex items-center gap-2 text-xs text-emerald-400 bg-emerald-500/10 px-3 py-2 rounded-lg border border-emerald-500/20">
-						<CheckCircle2 className="w-3.5 h-3.5" />
-						Operation successful!
+				{notice && (
+					<div
+						role="status"
+						className="flex items-start gap-2 text-xs text-amber-300 bg-amber-500/10 px-3 py-2 rounded-lg border border-amber-500/20 break-all"
+					>
+						<AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+						{notice}
 					</div>
 				)}
 				{isError && (
@@ -120,23 +122,25 @@ function IntegrationCard({
 	);
 }
 
+interface OpStatus {
+	notice?: string;
+	error?: string;
+}
+
+// None of these can confirm an import, so there is no success state.
+function toStatus(data: { status?: string; message?: string }): OpStatus {
+	const message = data.message || "The backend gave no details.";
+	return data.status === "error" ? { error: message } : { notice: message };
+}
+
 export function Integrations() {
 	const [splatUrl, setSplatUrl] = useState("");
 	const [objectName, setObjectName] = useState("");
 	const [avatarPath, setAvatarPath] = useState("");
 
-	const [worldlabsStatus, setWorldlabsStatus] = useState<{
-		success?: boolean;
-		error?: string;
-	}>({});
-	const [blenderStatus, setBlenderStatus] = useState<{
-		success?: boolean;
-		error?: string;
-	}>({});
-	const [unityStatus, setUnityStatus] = useState<{
-		success?: boolean;
-		error?: string;
-	}>({});
+	const [worldlabsStatus, setWorldlabsStatus] = useState<OpStatus>({});
+	const [blenderStatus, setBlenderStatus] = useState<OpStatus>({});
+	const [unityStatus, setUnityStatus] = useState<OpStatus>({});
 
 	const worldlabsMutation = useMutation({
 		mutationFn: async () => {
@@ -148,7 +152,7 @@ export function Integrations() {
 			if (!resp.ok) throw new Error(await resp.text());
 			return resp.json();
 		},
-		onSuccess: () => setWorldlabsStatus({ success: true }),
+		onSuccess: (data) => setWorldlabsStatus(toStatus(data)),
 		onError: (e: Error) => setWorldlabsStatus({ error: e.message }),
 	});
 
@@ -162,7 +166,7 @@ export function Integrations() {
 			if (!resp.ok) throw new Error(await resp.text());
 			return resp.json();
 		},
-		onSuccess: () => setBlenderStatus({ success: true }),
+		onSuccess: (data) => setBlenderStatus(toStatus(data)),
 		onError: (e: Error) => setBlenderStatus({ error: e.message }),
 	});
 
@@ -176,7 +180,7 @@ export function Integrations() {
 			if (!resp.ok) throw new Error(await resp.text());
 			return resp.json();
 		},
-		onSuccess: () => setUnityStatus({ success: true }),
+		onSuccess: (data) => setUnityStatus(toStatus(data)),
 		onError: (e: Error) => setUnityStatus({ error: e.message }),
 	});
 
@@ -195,12 +199,12 @@ export function Integrations() {
 			<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
 				<IntegrationCard
 					title="WorldLabs Splats"
-					description="Import Marble/Chisel splat 'miniworlds' directly into your Resonite session."
+					description="Download a Marble/Chisel splat 'miniworld' to this PC and announce it over OSC."
 					icon={Globe2}
-					buttonText="Import Splat"
+					buttonText="Fetch Splat"
 					onAction={() => worldlabsMutation.mutate()}
 					isLoading={worldlabsMutation.isPending}
-					isSuccess={worldlabsStatus.success}
+					notice={worldlabsStatus.notice}
 					isError={!!worldlabsStatus.error}
 					error={worldlabsStatus.error}
 					inputLabel="Splat URL (required)"
@@ -211,12 +215,12 @@ export function Integrations() {
 
 				<IntegrationCard
 					title="Blender Assets"
-					description="Export a named Blender object as GLB and spawn it in Resonite instantly."
+					description="Export a named Blender object as GLB, ready to drag into Resonite."
 					icon={Box}
-					buttonText="Sync Selection"
+					buttonText="Export Object"
 					onAction={() => blenderMutation.mutate()}
 					isLoading={blenderMutation.isPending}
-					isSuccess={blenderStatus.success}
+					notice={blenderStatus.notice}
 					isError={!!blenderStatus.error}
 					error={blenderStatus.error}
 					inputLabel="Blender object name (required)"
@@ -227,12 +231,12 @@ export function Integrations() {
 
 				<IntegrationCard
 					title="Unity Avatar Sync"
-					description="Map Unity3D rig parameters to Resonite components for persistent avatar setups."
+					description="Fetch an avatar model exported from Unity, ready to drag into Resonite."
 					icon={Users}
-					buttonText="Sync Avatar"
+					buttonText="Fetch Avatar"
 					onAction={() => unityMutation.mutate()}
 					isLoading={unityMutation.isPending}
-					isSuccess={unityStatus.success}
+					notice={unityStatus.notice}
 					isError={!!unityStatus.error}
 					error={unityStatus.error}
 					inputLabel="Avatar path (required)"

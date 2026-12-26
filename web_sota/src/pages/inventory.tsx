@@ -75,6 +75,8 @@ export function Inventory() {
 	const records = fetchResult?.records;
 	const warning = fetchResult?.warning;
 
+	const [actionMsg, setActionMsg] = useState<string | null>(null);
+
 	const spawnMutation = useMutation({
 		mutationFn: async (record: Record) => {
 			const r = await fetch(apiUrl("/api/resonite/inventory/spawn"), {
@@ -84,10 +86,13 @@ export function Inventory() {
 			});
 			const data = (await r.json().catch(() => null)) as {
 				detail?: string;
+				message?: string;
 			} | null;
 			if (!r.ok) throw new Error(data?.detail || "Spawn failed");
 			return data;
 		},
+		onSuccess: (data) => setActionMsg(data?.message ?? null),
+		onError: (e: Error) => setActionMsg(e.message),
 	});
 
 	const deleteMutation = useMutation({
@@ -102,11 +107,16 @@ export function Inventory() {
 			});
 			const data = (await r.json().catch(() => null)) as {
 				detail?: string;
+				message?: string;
 			} | null;
 			if (!r.ok) throw new Error(data?.detail || "Delete failed");
 			return data;
 		},
-		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["records"] }),
+		onSuccess: (data) => {
+			setActionMsg(data?.message ?? null);
+			queryClient.invalidateQueries({ queryKey: ["records"] });
+		},
+		onError: (e: Error) => setActionMsg(e.message),
 	});
 
 	const fileRef = useRef<HTMLInputElement>(null);
@@ -361,6 +371,12 @@ export function Inventory() {
 						</p>
 					</div>
 				</div>
+			)}
+
+			{actionMsg && (
+				<p role="status" className="text-xs text-amber-300">
+					{actionMsg}
+				</p>
 			)}
 
 			{uploadMsg && (

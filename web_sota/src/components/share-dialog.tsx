@@ -197,7 +197,7 @@ export function ShareDialog({ itemId, itemName, onClose }: ShareDialogProps) {
 						role="status"
 						className={cn(
 							"text-xs",
-							result.ok ? "text-emerald-400" : "text-rose-400",
+							result.ok ? "text-amber-300" : "text-rose-400",
 						)}
 					>
 						{result.message}

@@ -77,7 +77,7 @@ const navItems = [
 	{ href: "/osc", label: "OSC Control", icon: Radio, section: "systems" },
 	{
 		href: "/scripting",
-		label: "Scripting",
+		label: "ProtoFlux Notes",
 		icon: Terminal,
 		section: "systems",
 	},
