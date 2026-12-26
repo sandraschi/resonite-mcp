@@ -100,7 +100,8 @@ async def run_offline_smoke(*, work_dir: Path) -> dict[str, object]:
             },
         )
 
-        inventory = await resonite_fleet("inventory_status")
+        with patch.dict("os.environ", {"RESONITE_INVENTORY_MODE": "mock"}):
+            inventory = await resonite_fleet("inventory_status")
         steps.append(
             {"name": "offline_inventory_status", "success": bool(inventory.get("success")), "detail": inventory}
         )

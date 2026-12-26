@@ -61,8 +61,10 @@ class TestVoiceTools:
 
 class TestStrictFleetPipeline:
     @pytest.mark.asyncio
-    async def test_run_strict_fleet_pipeline_offline(self, tmp_path: Path):
+    async def test_run_strict_fleet_pipeline_offline(self, tmp_path: Path, monkeypatch):
         from resonite_mcp.tools.fleet_tools import resonite_fleet
+
+        monkeypatch.setenv("RESONITE_INVENTORY_MODE", "mock")
 
         ui = tmp_path / "ui" / "icons"
         ui.mkdir(parents=True)

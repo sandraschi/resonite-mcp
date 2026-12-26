@@ -137,7 +137,12 @@ async def _import_local_file(path: str, *, target_slot: str = "root") -> dict[st
         )
         result["osc"] = osc
         if osc.get("status") == "success":
-            result["success"] = True
+            # UDP send only: nothing confirms Resonite imported the file.
+            result["delivery"] = "sent_unconfirmed"
+            result["error"] = (
+                "Import request sent over OSC but not confirmed; ResoniteLink has no file import. "
+                "Drag the file into Resonite to import it."
+            )
     except Exception as exc:
         logger.warning("OSC fleet import failed for %s: %s", path, exc)
         result["osc"] = str(exc)
@@ -572,9 +577,12 @@ async def resonite_fleet(
                 FleetResult(
                     success=success,
                     operation=operation,
-                    message=f"Imported {batch.get('imported')}/{batch.get('total')} marble world(s)",
+                    message=(
+                        f"Imported {batch.get('imported')}/{batch.get('total')} marble world(s); "
+                        f"{batch.get('sent', 0)} sent without confirmation"
+                    ),
                     data=batch,
-                    error="" if success else "WorldLabsBatchError",
+                    error="" if success else "WorldLabsImportUnconfirmed",
                 ).model_dump(),
             )
 
@@ -690,7 +698,7 @@ async def resonite_fleet(
             return FleetResult(
                 success=success,
                 operation=operation,
-                message="GIMP texture imported into Resonite pipeline",
+                message="GIMP texture imported" if success else "GIMP texture not confirmed as imported",
                 data={"gimp_audit": audit, "import": imported},
                 files=[texture_path],
                 error="" if success else "GimpTextureError",

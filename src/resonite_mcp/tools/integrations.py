@@ -9,6 +9,8 @@ import tempfile
 import uuid
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
+from urllib.request import url2pathname
 
 import httpx
 
@@ -16,9 +18,20 @@ logger = logging.getLogger(__name__)
 
 _TEMP_DIR = Path(tempfile.gettempdir()) / "resonite-mcp"
 
+_NO_FILE_IMPORT = (
+    "File is ready at {path}, but was not imported: ResoniteLink 0.13.1 has no model file import. "
+    "Drag the file into the Resonite window to import it."
+)
+
 
 async def _download_to_temp(url: str, suffix: str) -> str:
-    """Download a URL to a temp file and return the local path."""
+    """Return a local path for the asset: local files as they are, http(s) URLs downloaded to temp."""
+    if url.lower().startswith("file:"):
+        url = url2pathname(urlsplit(url).path)
+    if not url.lower().startswith(("http://", "https://")):
+        if not Path(url).is_file():
+            raise FileNotFoundError(f"No such file: {url}")
+        return str(Path(url))
     _TEMP_DIR.mkdir(parents=True, exist_ok=True)
     dest = _TEMP_DIR / f"wl_{uuid.uuid4().hex[:16]}{suffix}"
     if dest.exists():
@@ -38,13 +51,12 @@ async def resonite_import_worldlabs_url(
     world_name: str = "WorldLabs_World",
     target_slot: str = "root",
 ) -> dict[str, Any]:
-    """Import a WorldLabs splat from a URL into Resonite.
+    """Download a WorldLabs splat and announce it to Resonite over OSC.
 
-    Two import paths:
-    1. ResoniteLink WebSocket - if connected, sends importFile command
-    2. Direct OSC - sends URL via OSC for Resonite-side ProtoFlux to pick up
+    ResoniteLink has no file import, so the asset only appears in-world if the user built a
+    ProtoFlux receiver for /worldlabs/import, or drags the downloaded file into Resonite.
 
-    Returns the import result with local file paths.
+    Returns status "sent_unconfirmed" (or "error" when the download failed) with local file paths.
     """
     results: dict[str, Any] = {
         "world_name": world_name,
@@ -67,28 +79,7 @@ async def resonite_import_worldlabs_url(
         except Exception as e:
             results["files"]["mesh_error"] = str(e)
 
-    # 3. Try ResoniteLink import
-    try:
-        from ..resonite_link import ResoniteLinkClient
-
-        client = ResoniteLinkClient()
-        for kind, path_key in [("splat", "splat"), ("mesh", "mesh")]:
-            path = results.get("files", {}).get(path_key)
-            if not path or not Path(path).exists():
-                continue
-            payload = {
-                "type": "importFile",
-                "filePath": str(Path(path).resolve()),
-                "targetSlotId": target_slot,
-                "position": {"x": 0, "y": 0, "z": 0},
-            }
-            resp = await client._send(payload)
-            results[f"rl_import_{kind}"] = resp
-    except Exception as e:
-        logger.info(f"ResoniteLink not available, falling back to OSC: {e}")
-        results["rl_import"] = f"ResoniteLink unavailable: {e}"
-
-    # 4. Always send OSC as well (for Resonite-side receivers)
+    # 3. Announce over OSC for a user-built in-world receiver
     try:
         from ..models import OSCMessageInput
         from .osc import send_osc
@@ -104,7 +95,13 @@ async def resonite_import_worldlabs_url(
     except Exception as e:
         results["osc"] = f"OSC failed: {e}"
 
-    results["status"] = "ok" if results.get("files", {}).get("splat") else "error"
+    splat = results["files"].get("splat")
+    if not splat:
+        results["status"] = "error"
+        results["message"] = f"Could not fetch the splat: {results['files'].get('splat_error')}"
+    else:
+        results["status"] = "sent_unconfirmed"
+        results["message"] = _NO_FILE_IMPORT.format(path=splat) + " An OSC import request was also sent, unconfirmed."
     return results
 
 
@@ -127,23 +124,24 @@ async def resonite_import_worldlabs_batch(
             world_name=str(entry.get("world_name") or entry.get("name") or "Marble_World"),
             target_slot=str(entry.get("target_slot") or target_slot),
         )
-        success = result.get("status") == "ok"
-        imports.append({"success": success, "entry": entry, "detail": result})
-        if success:
+        sent = result.get("status") == "sent_unconfirmed"
+        imports.append({"success": False, "sent": sent, "entry": entry, "detail": result})
+        if sent:
             ok += 1
     return {
-        "status": "ok" if ok == len(manifest) and manifest else ("partial" if ok else "error"),
-        "imported": ok,
+        "status": "sent_unconfirmed" if ok else "error",
+        "imported": 0,  # nothing in Resonite confirms an import
+        "sent": ok,
         "total": len(manifest),
         "imports": imports,
     }
 
 
 async def resonite_import_blender(object_name: str, export_format: str = "glb") -> dict[str, Any]:
-    """Export an object from Blender and import it into Resonite.
+    """Export an object from Blender (via blender-mcp on port 10849) and fetch the file.
 
-    Calls blender-mcp's tool endpoint at port 10849, downloads the result, and
-    imports into Resonite via ResoniteLink.
+    Does not import it: ResoniteLink has no model file import. Returns status
+    "not_implemented" with the local path to drag into Resonite.
     """
     results: dict[str, Any] = {"object_name": object_name}
 
@@ -172,6 +170,8 @@ async def resonite_import_blender(object_name: str, export_format: str = "glb") 
             results["blender_export"] = "ok" if file_url else "no_file_path"
     except Exception as e:
         results["blender_export"] = f"Blender MCP not available: {e}"
+        results["status"] = "error"
+        results["message"] = results["blender_export"]
         return results
 
     # 2. Download the exported file
@@ -180,25 +180,12 @@ async def resonite_import_blender(object_name: str, export_format: str = "glb") 
         results["local_path"] = local_path
     except Exception as e:
         results["download_error"] = str(e)
+        results["status"] = "error"
+        results["message"] = f"Could not fetch the Blender export: {e}"
         return results
 
-    # 3. Import via ResoniteLink
-    try:
-        from ..resonite_link import ResoniteLinkClient
-
-        client = ResoniteLinkClient()
-        payload = {
-            "type": "importFile",
-            "filePath": str(Path(local_path).resolve()),
-            "targetSlotId": "root",
-            "position": {"x": 0, "y": 0, "z": 0},
-        }
-        rl_resp = await client._send(payload)
-        results["rl_import"] = rl_resp
-    except Exception as e:
-        results["rl_import"] = f"ResoniteLink unavailable: {e}"
-
-    results["status"] = "ok"
+    results["status"] = "not_implemented"
+    results["message"] = _NO_FILE_IMPORT.format(path=local_path)
     return results
 
 
@@ -206,9 +193,10 @@ async def resonite_avatar_unity(
     avatar_model_path: str,
     unity_package_path: str | None = None,
 ) -> dict[str, Any]:
-    """Sync avatar data between Unity3D and Resonite.
+    """Fetch an avatar model exported from Unity.
 
-    Downloads the avatar model from Unity3D-mcp and imports via ResoniteLink.
+    Does not import it: ResoniteLink has no model file import. Returns status
+    "not_implemented" with the local path to drag into Resonite.
     """
     results: dict[str, Any] = {"avatar_path": avatar_model_path}
 
@@ -217,22 +205,10 @@ async def resonite_avatar_unity(
         results["local_path"] = local_path
     except Exception as e:
         results["download_error"] = str(e)
+        results["status"] = "error"
+        results["message"] = f"Could not fetch the avatar model: {e}"
         return results
 
-    try:
-        from ..resonite_link import ResoniteLinkClient
-
-        client = ResoniteLinkClient()
-        payload = {
-            "type": "importFile",
-            "filePath": str(Path(local_path).resolve()),
-            "targetSlotId": "root",
-            "position": {"x": 0, "y": 0, "z": 0},
-        }
-        rl_resp = await client._send(payload)
-        results["rl_import"] = rl_resp
-    except Exception as e:
-        results["rl_import"] = f"ResoniteLink unavailable: {e}"
-
-    results["status"] = "ok"
+    results["status"] = "not_implemented"
+    results["message"] = _NO_FILE_IMPORT.format(path=local_path)
     return results

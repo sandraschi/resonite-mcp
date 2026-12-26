@@ -1,4 +1,7 @@
-"""Inventory adapter: mock catalog vs live OSC/API when available."""
+"""Inventory adapter: live OSC listing, or a mock catalog when explicitly requested.
+
+The mock catalog is only used with RESONITE_INVENTORY_MODE=mock (offline smoke tests).
+"""
 
 from __future__ import annotations
 
@@ -29,22 +32,17 @@ async def list_inventory_items(
     mode = get_inventory_mode()
     if mode == "mock":
         items = _MOCK_CATALOG
-    elif mode == "live":
+    else:
+        mode = "live"
         items = await _list_live_inventory(item_type=item_type, limit=limit)
         if items is None:
             return {
                 "success": False,
-                "mode": "live",
-                "error": "Live inventory API unavailable; set RESONITE_INVENTORY_MODE=mock",
+                "mode": mode,
+                "error": "Live inventory unavailable: no in-world OSC responder answered.",
                 "items": [],
+                "count": 0,
             }
-    else:
-        items = await _list_live_inventory(item_type=item_type, limit=limit)
-        if items is None:
-            items = _MOCK_CATALOG
-            mode = "mock"
-        else:
-            mode = "live"
 
     if item_type:
         items = [row for row in items if str(row.get("type", "")).lower() == item_type.lower()]

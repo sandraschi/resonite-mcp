@@ -41,6 +41,7 @@ async def run_strict_offline_smoke(*, work_dir: Path) -> dict[str, object]:
     mock_import = AsyncMock(return_value={"success": True, "path": "mock", "osc": {"status": "success"}})
 
     with (
+        patch.dict("os.environ", {"RESONITE_INVENTORY_MODE": "mock"}),
         patch("resonite_mcp.tools.fleet_tools._import_local_file", new=mock_import),
         patch(
             "resonite_mcp.tools.integrations.resonite_import_worldlabs_batch",
