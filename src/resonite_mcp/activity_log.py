@@ -10,6 +10,7 @@ this module is that same code, now wired into the server that's real.
 from __future__ import annotations
 
 import json
+import threading
 import time
 from collections import deque
 from typing import Any
@@ -18,23 +19,38 @@ from uuid import uuid4
 _LEVEL_ORDER = {"DEBUG": 0, "INFO": 1, "WARNING": 2, "ERROR": 3}
 
 
+def _id_time(entry_id: str) -> float:
+    """Entry ids look like '<unix seconds>.<micros>.<rand>'; return the full timestamp."""
+    sec, _, rest = entry_id.partition(".")
+    micros = rest.partition(".")[0]
+    return float(f"{sec}.{micros or 0}")
+
+
 class ActivityLog:
     def __init__(self, max_entries: int = 2000) -> None:
         self.max_entries = max_entries
         self._entries: deque[dict[str, Any]] = deque(maxlen=max_entries)
+        self._lock = threading.Lock()
+        self._last_micros = 0
 
     def add(self, level: str, kind: str, detail: str, meta: dict[str, Any] | None = None) -> str:
-        eid = f"{time.time():.6f}.{uuid4().hex[:6]}"
-        self._entries.append(
-            {
-                "id": eid,
-                "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime()),
-                "level": level.upper(),
-                "kind": kind,
-                "detail": detail,
-                "meta": meta or {},
-            }
-        )
+        with self._lock:
+            # The Windows clock can return the same time twice; bump by 1 us so ids
+            # stay strictly increasing and after_id polling never skips an entry.
+            micros = max(int(time.time() * 1_000_000), self._last_micros + 1)
+            self._last_micros = micros
+            sec, frac = divmod(micros, 1_000_000)
+            eid = f"{sec}.{frac:06d}.{uuid4().hex[:6]}"
+            self._entries.append(
+                {
+                    "id": eid,
+                    "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime()),
+                    "level": level.upper(),
+                    "kind": kind,
+                    "detail": detail,
+                    "meta": meta or {},
+                }
+            )
         return eid
 
     def info(self, kind: str, detail: str, **meta: Any) -> str:
@@ -59,9 +75,9 @@ class ActivityLog:
         entries = list(self._entries)
         if after_id:
             try:
-                at = float(after_id.split(".")[0])
-                entries = [e for e in entries if float(e["id"].split(".")[0]) > at]
-            except (ValueError, IndexError):
+                at = _id_time(after_id)
+                entries = [e for e in entries if _id_time(e["id"]) > at]
+            except ValueError:
                 pass
         if level:
             min_level = _LEVEL_ORDER.get(level.upper(), 1)

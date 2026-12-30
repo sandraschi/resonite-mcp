@@ -25,6 +25,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Dashboard: Help, Settings, Sessions, Logs, Search, Chat and other offline pages open without Resonite running.
 
 ### Fixed
+- Polling `/api/logs` with `after_id` no longer skips entries written in the same second.
 - `/api/search` and `/api/llm/providers` were missing, so Search and the model picker never worked.
 - Chat asked a route that does not exist and always reported Ollama as missing.
 - Avatar load and ProtoFlux routes returned 500 on every call; 400 errors were rewritten to 500.
