@@ -26,6 +26,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 - Polling `/api/logs` with `after_id` no longer skips entries written in the same second.
+- Live view on the Logs page no longer repeats old rows. New rows appear on top, and none are lost when many arrive at once.
 - `/api/search` and `/api/llm/providers` were missing, so Search and the model picker never worked.
 - Chat asked a route that does not exist and always reported Ollama as missing.
 - Avatar load and ProtoFlux routes returned 500 on every call; 400 errors were rewritten to 500.

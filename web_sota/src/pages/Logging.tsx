@@ -31,34 +31,51 @@ export default function Logging() {
 	const [tail, setTail] = useState(false);
 	const [loading, setLoading] = useState(false);
 	const [showClear, setShowClear] = useState(false);
-	const endRef = useRef<HTMLDivElement>(null);
 	const containerRef = useRef<HTMLDivElement>(null);
 	const [userScrolled, setUserScrolled] = useState(false);
-	const afterIdRef = useRef<string | null>(null);
+	// Newest row on screen: its id, and how many rows there are up to and including it.
+	const newestRef = useRef<{ id: string; count: number } | null>(null);
 	const debounceRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
 	const fetchLogs = useCallback(
-		async (opts: { tail?: boolean; after_id?: string } = {}) => {
+		async (after: { id: string; count: number } | null = null) => {
 			setLoading(true);
 			const params = new URLSearchParams();
 			params.set("limit", String(limit));
-			params.set("offset", String(offset));
-			params.set("sort", sort);
+			// A poll reads forward from the newest row, oldest first. When more than `limit` rows
+			// arrived, the next poll goes on where this one stopped, so none are lost.
+			params.set("offset", String(after ? 0 : offset));
+			params.set("sort", after ? "asc" : sort);
 			if (level) params.set("level", level);
 			if (kind) params.set("kind", kind);
 			if (search) params.set("search", search);
-			if (opts.after_id) params.set("after_id", opts.after_id);
+			if (after) params.set("after_id", after.id);
 			try {
 				const r = await fetch(apiUrl(`/api/logs?${params}`));
-				const d = await r.json();
-				if (opts.tail && opts.after_id) {
-					setEntries((prev) => [...prev, ...d.entries].slice(-200));
+				const d: { entries: LogEntry[]; total: number } = await r.json();
+				const got = d.entries;
+				if (after) {
+					// Another answer (slow poll, new filter, clear) came first: these rows are out of date.
+					if (newestRef.current !== after) return;
+					if (got.length > 0) {
+						newestRef.current = {
+							id: got[got.length - 1].id,
+							count: after.count + got.length,
+						};
+						setEntries((prev) =>
+							sort === "desc"
+								? [...[...got].reverse(), ...prev].slice(0, 200)
+								: [...prev, ...got].slice(-200),
+						);
+					}
+					setTotal(after.count + d.total);
 				} else {
-					setEntries(d.entries);
-				}
-				setTotal(d.total);
-				if (d.entries.length > 0) {
-					afterIdRef.current = d.entries[d.entries.length - 1].id;
+					const newest = sort === "desc" ? got[0] : got[got.length - 1];
+					const count =
+						sort === "desc" ? d.total - offset : offset + got.length;
+					newestRef.current = newest ? { id: newest.id, count } : null;
+					setEntries(got);
+					setTotal(d.total);
 				}
 			} catch (e) {
 				console.error("Log fetch failed", e);
@@ -75,27 +92,27 @@ export default function Logging() {
 
 	useEffect(() => {
 		if (!tail) return;
-		const iv = setInterval(() => {
-			if (afterIdRef.current) {
-				fetchLogs({ tail: true, after_id: afterIdRef.current });
-			} else {
-				fetchLogs({ tail: true });
-			}
-		}, 2000);
+		const iv = setInterval(() => fetchLogs(newestRef.current), 2000);
 		return () => clearInterval(iv);
 	}, [tail, fetchLogs]);
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: scroll when new log lines arrive
 	useEffect(() => {
-		if (tail && !userScrolled && endRef.current) {
-			endRef.current.scrollIntoView({ behavior: "smooth" });
+		const box = containerRef.current;
+		if (tail && !userScrolled && box) {
+			box.scrollTo({
+				top: sort === "desc" ? 0 : box.scrollHeight,
+				behavior: "smooth",
+			});
 		}
-	}, [tail, userScrolled]);
+	}, [entries, tail, userScrolled, sort]);
 
 	const handleScroll = () => {
 		if (!containerRef.current) return;
 		const { scrollTop, scrollHeight, clientHeight } = containerRef.current;
-		const atBottom = scrollHeight - scrollTop - clientHeight < 50;
-		setUserScrolled(!atBottom);
+		const toNewest =
+			sort === "desc" ? scrollTop : scrollHeight - scrollTop - clientHeight;
+		setUserScrolled(toNewest >= 50);
 	};
 
 	const handleSearch = (val: string) => {
@@ -123,6 +140,7 @@ export default function Logging() {
 	const handleClear = async () => {
 		await fetch(apiUrl("/api/logs"), { method: "DELETE" });
 		setShowClear(false);
+		newestRef.current = null;
 		setEntries([]);
 		setTotal(0);
 	};
@@ -245,7 +263,6 @@ export default function Logging() {
 						<span className="text-slate-300 break-all">{e.detail}</span>
 					</div>
 				))}
-				<div ref={endRef} />
 			</div>
 
 			<div className="flex items-center justify-between text-xs text-slate-500">
