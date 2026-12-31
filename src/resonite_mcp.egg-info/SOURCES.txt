@@ -17,7 +17,10 @@ src/resonite_mcp/resonite_link.py
 src/resonite_mcp/server.py
 src/resonite_mcp/spawn_registry.py
 src/resonite_mcp/transport.py
+src/resonite_mcp/wonderful_worlds.json
 src/resonite_mcp/world_builder.py
+src/resonite_mcp/world_catalog.py
+src/resonite_mcp/worlds.py
 src/resonite_mcp.egg-info/PKG-INFO
 src/resonite_mcp.egg-info/SOURCES.txt
 src/resonite_mcp.egg-info/dependency_links.txt
@@ -32,6 +35,7 @@ src/resonite_mcp/plugins/protoflux_helpers.py
 src/resonite_mcp/services/apps_routes.py
 src/resonite_mcp/services/fleet_catalog.py
 src/resonite_mcp/services/fleet_common.py
+src/resonite_mcp/services/worlds_routes.py
 src/resonite_mcp/tools/__init__.py
 src/resonite_mcp/tools/avatar.py
 src/resonite_mcp/tools/depot.py
@@ -47,6 +51,7 @@ src/resonite_mcp/tools/session.py
 src/resonite_mcp/tools/system.py
 src/resonite_mcp/tools/vbot.py
 src/resonite_mcp/tools/voice_tools.py
+src/resonite_mcp/tools/worlds.py
 src/resonite_mcp/utils/__init__.py
 src/resonite_mcp/utils/decimate_meshjson.py
 src/resonite_mcp/utils/execution_mode.py
