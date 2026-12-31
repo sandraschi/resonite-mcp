@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased] - 2026-12-26 - Worlds page, no more false successes
 
+### Security
+
+- `/api/apps/ensure` refuses app ids that lead out of the repos folder (`..`, a drive or a network path), so it can no longer start scripts from elsewhere.
+
 ### Added
 - Worlds page: public world catalog with full-text search, sorting, filters and paging, a hand-picked
   "Wonderful Worlds" list, Open and Join, favorites and history.
