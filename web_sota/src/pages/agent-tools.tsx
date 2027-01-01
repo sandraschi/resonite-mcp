@@ -153,8 +153,9 @@ export function AgentTools() {
 				<p
 					className={`text-sm ${backendOk ? "text-emerald-400" : "text-red-400"}`}
 				>
-					Backend {backendOk ? "online" : "offline"} — run web_sota\start.ps1 if
-					needed.
+					{backendOk
+						? "Backend online"
+						: "Backend offline - restart the app, or run just start in a source checkout"}
 				</p>
 			)}
 

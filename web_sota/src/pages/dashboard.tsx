@@ -426,7 +426,7 @@ export function Dashboard() {
 										Backend Server
 									</p>
 									<p className="text-xs text-slate-400">
-										FastMCP 3.2+ • Port 10979
+										REST API and MCP tools
 									</p>
 								</div>
 							</div>

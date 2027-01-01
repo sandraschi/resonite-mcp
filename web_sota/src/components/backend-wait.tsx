@@ -14,8 +14,7 @@ export function BackendWait({ children }: { children: ReactNode }) {
 
 	useEffect(() => {
 		if (ready) return;
-		const timer = setInterval(async () => {
-			setSeconds((s) => s + 1);
+		const look = async () => {
 			try {
 				const r = await fetch(apiUrl("/health"), {
 					signal: AbortSignal.timeout(3000),
@@ -24,6 +23,11 @@ export function BackendWait({ children }: { children: ReactNode }) {
 			} catch {
 				// Not listening yet.
 			}
+		};
+		void look();
+		const timer = setInterval(() => {
+			setSeconds((s) => s + 1);
+			void look();
 		}, 1000);
 		return () => clearInterval(timer);
 	}, [ready]);

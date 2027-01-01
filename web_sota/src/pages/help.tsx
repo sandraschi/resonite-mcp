@@ -117,16 +117,16 @@ export function Help() {
 								<li className="pl-2">
 									<span className="font-bold">Set env vars</span>{" "}
 									<span className="text-muted-foreground">
-										— Copy <code>.env.example</code> to <code>.env</code> and
-										set <code>RESONITE_USER_ID</code> +{" "}
-										<code>RESONITE_TOKEN</code> for cloud API access
+										- optional. Windows environment variables{" "}
+										<code>RESONITE_USER_ID</code> + <code>RESONITE_TOKEN</code>{" "}
+										for cloud API access; restart the app afterwards
 									</span>
 								</li>
 								<li className="pl-2">
 									<span className="font-bold">Start the server</span>{" "}
 									<span className="text-muted-foreground">
-										— Run <code>.\web_sota\start.ps1</code> or{" "}
-										<code>uv run python -m resonite_mcp --port 10979</code>
+										- The installed app does this itself. From a source
+										checkout: <code>just start</code>
 									</span>
 								</li>
 								<li className="pl-2">
@@ -162,9 +162,9 @@ export function Help() {
 								<Monitor className="h-4 w-4 text-indigo-400" />
 								<p className="text-xs font-bold text-foreground">Ports</p>
 								<p className="text-[10px] text-muted-foreground">
-									Backend: 10979 (REST + MCP)
+									Installed app: 11363
 									<br />
-									Frontend: 10978 (Vite dev)
+									From source: backend 10979, dashboard 10978
 									<br />
 									OSC: 9000 (send), 9001 (receive)
 									<br />

@@ -129,8 +129,8 @@ export function Gallery() {
 						No screenshots found in this category
 					</p>
 					<p className="text-xs text-slate-500 mt-1">
-						Drag screenshots into your <code>web_sota/public/screenshots/</code>{" "}
-						folder to see them here!
+						This page shows the folder <code>web_sota/public/screenshots</code>{" "}
+						of a source checkout. The installed app has no such folder.
 					</p>
 				</div>
 			) : (
