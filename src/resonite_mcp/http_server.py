@@ -14,6 +14,7 @@ import shutil
 import subprocess
 import subprocess as _subprocess
 import tempfile
+from collections import deque
 from pathlib import Path
 from typing import Any
 
@@ -97,6 +98,38 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+class RequestLog:
+    """Counts what reaches the server, so the installer test can prove that the pages do.
+
+    Keeps method, path and time of the last 200 requests in memory; no query strings or bodies.
+    """
+
+    def __init__(self, app: Any) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        if scope["type"] == "http" and scope["path"] != "/api/v1/request-log":
+            _requests["count"] += 1
+            _requests["last"].append(
+                {
+                    "method": scope["method"],
+                    "path": scope["path"],
+                    "at": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
+                }
+            )
+        await self.app(scope, receive, send)
+
+
+_requests: dict[str, Any] = {"count": 0, "last": deque(maxlen=200)}
+app.add_middleware(RequestLog)
+
+
+@app.get("/api/v1/request-log")
+async def api_v1_request_log() -> dict[str, Any]:
+    """Number of requests since the start and the last 200 of them."""
+    return {"count": _requests["count"], "requests": list(_requests["last"])}
 
 
 # Pydantic models for API requests

@@ -114,3 +114,13 @@ def test_api_description_loads():
     r = TestClient(app).get("/openapi.json")
     assert r.status_code == 200
     assert "/api/worlds" in r.json()["paths"]
+
+
+def test_request_log_counts_pages_but_not_itself():
+    client = TestClient(app)
+    before = client.get("/api/v1/request-log").json()["count"]
+    client.get("/health", params={"secret": "x"})
+    after = client.get("/api/v1/request-log").json()
+    assert after["count"] == before + 1
+    assert after["requests"][-1]["path"] == "/health"
+    assert "secret" not in str(after)
