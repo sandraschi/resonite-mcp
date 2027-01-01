@@ -44,6 +44,9 @@
 @layer base {
 	* {
 		@apply border-border;
+		/* The installed app's window shows wide white bars otherwise. */
+		scrollbar-width: thin;
+		scrollbar-color: hsl(var(--muted-foreground) / 0.4) transparent;
 	}
 
 	body {

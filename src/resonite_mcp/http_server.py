@@ -378,23 +378,6 @@ async def api_diagnostics() -> dict[str, Any]:
     }
 
 
-@app.get("/api/v1/tools")
-async def api_v1_tools() -> dict[str, Any]:
-    """Every MCP tool with its description and arguments, for the Dev Tools page."""
-    from .server import server as _mcp_server
-
-    return {
-        "tools": [
-            {
-                "name": tool.name,
-                "description": tool.description or "",
-                "parameters": (tool.parameters or {}).get("properties", {}),
-            }
-            for tool in sorted(await _mcp_server.list_tools(), key=lambda t: t.name)
-        ]
-    }
-
-
 @app.post("/api/v1/tool")
 async def api_v1_tool(body: MCPToolRequest) -> dict[str, Any]:
     """Bridge endpoint for webapp Agent Lab to invoke MCP tools over HTTP."""
@@ -931,6 +914,11 @@ async def search_guides_api(q: str = Query(..., min_length=1), limit: int = Quer
 
     try:
         results = await http_functions.guide_search(q, limit)
+    except ModuleNotFoundError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Guide search is not part of the installed app. It works when run from source (docs/DEVELOPMENT.md).",
+        ) from exc
     except Exception as exc:
         logger.error(f"Guide search failed: {exc}")
         raise HTTPException(status_code=503, detail=f"Guide search unavailable: {exc}") from exc
@@ -1520,12 +1508,15 @@ async def rl_status(autoconnect: bool = False, discovery_timeout: float = 12.0):
     connection manually (ResoniteLink page, which polls every 5s) must NOT
     pass autoconnect -- a 12s discovery on every poll would self-DDoS.
     """
+    from .server import is_resonite_running
+
     client = _get_rl_client()
     autoconnected = False
     if autoconnect and not client.connected:
         if await client.connect():
             autoconnected = True
-        else:
+        elif await asyncio.to_thread(is_resonite_running):
+            # Not without Resonite: listening for announcements makes Windows Firewall ask.
             try:
                 from .resonite_link import ResoniteLinkClient, discover_sessions
 

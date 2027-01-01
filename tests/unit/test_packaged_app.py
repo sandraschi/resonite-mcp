@@ -4,7 +4,7 @@ import json
 import re
 import sys
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
 import pytest
@@ -103,7 +103,7 @@ def test_pages_never_call_their_own_origin():
 
 
 def test_dev_tools_page_gets_every_tool_with_arguments():
-    tools = TestClient(app).get("/api/v1/tools").json()["tools"]
+    tools = TestClient(app).get("/api/system").json()["tools"]
     assert len(tools) > 80
     assert all(t["description"] for t in tools)
     assert "kind" in next(t for t in tools if t["name"] == "resonite_link_depot_list")["parameters"]
@@ -124,3 +124,21 @@ def test_request_log_counts_pages_but_not_itself():
     assert after["count"] == before + 1
     assert after["requests"][-1]["path"] == "/health"
     assert "secret" not in str(after)
+
+
+def test_no_network_listener_without_resonite(monkeypatch):
+    """Listening for session announcements makes Windows Firewall ask on a clean PC."""
+    client = MagicMock(connected=False, connect=AsyncMock(return_value=False), session_info={})
+    monkeypatch.setattr("resonite_mcp.http_server._get_rl_client", lambda: client)
+    discover = AsyncMock(return_value=[])
+    monkeypatch.setattr("resonite_mcp.resonite_link.discover_sessions", discover)
+
+    monkeypatch.setattr(sys.modules["resonite_mcp.server"], "is_resonite_running", lambda: False)
+    client.uri = client.host = "x"
+    client.port = 1
+    assert TestClient(app).get("/rl/status", params={"autoconnect": True}).json()["connected"] is False
+    discover.assert_not_awaited()
+
+    monkeypatch.setattr(sys.modules["resonite_mcp.server"], "is_resonite_running", lambda: True)
+    TestClient(app).get("/rl/status", params={"autoconnect": True})
+    discover.assert_awaited_once()

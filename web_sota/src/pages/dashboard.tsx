@@ -181,7 +181,7 @@ export function Dashboard() {
 								<span className="flex items-center gap-1.5 text-xs font-medium text-slate-300 bg-white/5 border border-white/10 rounded-full px-2.5 py-1">
 									<MessageSquare className="h-3 w-3 text-emerald-400" />
 									{status?.resonite_running
-										? "Resonite connected"
+										? "Resonite running"
 										: "Resonite off"}
 								</span>
 								<Link

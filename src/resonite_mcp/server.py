@@ -287,8 +287,8 @@ def is_resonite_running() -> bool:
         import psutil
 
         for proc in psutil.process_iter(["name"]):
-            name = (proc.info.get("name") or "").lower()
-            if "resonite" in name:
+            # Exact name: the installed app's own programs have "resonite" in their names too.
+            if (proc.info.get("name") or "").lower() == "resonite.exe":
                 return True
     except Exception:
         logger.debug("psutil process scan failed; falling back to tasklist", exc_info=True)
@@ -464,6 +464,8 @@ async def initialize_server():
         from .rag import rag_engine
 
         await rag_engine.initialize()
+    except ModuleNotFoundError as e:
+        logger.info(f"Guide search is not part of this installation ({e.name} is missing)")
     except Exception as e:
         logger.error(f"Failed to initialize RAG engine: {e}")
 

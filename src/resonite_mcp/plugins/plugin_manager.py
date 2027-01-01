@@ -13,6 +13,10 @@ from .base_plugin import BasePlugin
 logger = logging.getLogger(__name__)
 
 
+# Parts of the plugin system itself.
+_NOT_PLUGINS = {"__init__", "base_plugin", "plugin_manager"}
+
+
 class PluginManager:
     """Manager for loading and coordinating Resonite MCP plugins."""
 
@@ -39,7 +43,7 @@ class PluginManager:
         # Scan for Python files in plugins directory
         if self.plugins_dir.exists():
             for item in self.plugins_dir.iterdir():
-                if item.is_file() and item.suffix == ".py" and not item.name.startswith("__"):
+                if item.is_file() and item.suffix == ".py" and item.stem not in _NOT_PLUGINS:
                     plugin_name = item.stem
                     self.discovered_plugins.append(
                         {

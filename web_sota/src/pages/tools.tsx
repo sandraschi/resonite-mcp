@@ -24,7 +24,7 @@ interface Tool {
 }
 
 async function fetchTools(): Promise<Tool[]> {
-	const r = await fetch(apiUrl("/api/v1/tools"));
+	const r = await fetch(apiUrl("/api/system"));
 	if (!r.ok) throw new Error(`Failed to load tools (HTTP ${r.status})`);
 	return ((await r.json()) as { tools: Tool[] }).tools;
 }

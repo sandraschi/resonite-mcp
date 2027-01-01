@@ -70,4 +70,5 @@ exe = EXE(
     runtime_tmpdir=None,
     # Console exe: MCP clients need its pipes. The app starts it with CREATE_NO_WINDOW.
     console=True,
+    icon="native/icons/icon.ico",
 )

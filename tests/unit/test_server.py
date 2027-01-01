@@ -189,6 +189,19 @@ class TestIsResoniteRunning:
             assert is_resonite_running() is True
 
     @patch("os.name", "nt")
+    def test_own_program_is_not_resonite(self):
+        """The installed app runs resonite-mcp-backend.exe; that is not the game."""
+        from resonite_mcp.server import is_resonite_running
+
+        mock_proc = MagicMock()
+        mock_proc.info = {"name": "resonite-mcp-backend.exe"}
+        with (
+            patch("psutil.process_iter", return_value=[mock_proc]),
+            patch("subprocess.check_output", return_value=b"INFO: No tasks are running"),
+        ):
+            assert is_resonite_running() is False
+
+    @patch("os.name", "nt")
     def test_is_resonite_running_tasklist_fallback(self):
         """Test fallback to tasklist when psutil fails or does not match."""
         from resonite_mcp.server import is_resonite_running
