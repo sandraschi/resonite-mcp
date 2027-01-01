@@ -60,6 +60,7 @@ For development, or on macOS and Linux: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.m
 |---|---|
 | The app stays on "Starting Resonite MCP..." | After a minute it offers to start the backend again. Its log is `%LOCALAPPDATA%\com.sandraschi.resonite-mcp\logs\backend-spawn.log` |
 | A page says "Resonite Not Running" | Start Resonite; the page checks again by itself |
+| Windows Firewall asks about `resonite-mcp-backend` | While Resonite runs, the app listens for ResoniteLink sessions on your network. Allow it for private networks, or cancel and type the port on the ResoniteLink page yourself |
 | The Chat page finds no models | Start [Ollama](https://ollama.com) with at least one model installed |
 | Something else | [Open a GitHub issue](https://github.com/sandraschi/resonite-mcp/issues) |
 

@@ -19,7 +19,7 @@ Everything since 1.2.0. The dated "1.3.0 part" sections below belong to this ver
 - Windows installer: the dashboard and its server as an app, without Python or Node. It uses port 11363, so a source
   checkout can run next to it. Searching the bundled guides is not part of it.
 - `GET /api/v1/request-log` counts the requests the server got (method, path and time only).
-- `GET /api/v1/tools` lists every MCP tool with its arguments; `POST /api/llm/chat` passes a chat on to Ollama.
+- `POST /api/llm/chat` passes a chat on to Ollama.
 - Worlds page: public world catalog with full-text search, sorting, filters and paging, a hand-picked
   "Wonderful Worlds" list, Open and Join, favorites and history.
 - MCP tool `resonite_worlds` and `/api/worlds` routes for the same.
@@ -56,7 +56,9 @@ Everything since 1.2.0. The dated "1.3.0 part" sections below belong to this ver
 
 ### Fixed
 - Chat and App Hub work in the installed app; they called an address that does not exist there.
-- Dev Tools lists the tools. It always showed 0.
+- "Resonite running" is shown only when it is. Any program with "resonite" in its name counted, also this app itself.
+- Opening the dashboard without Resonite no longer makes Windows Firewall ask for network access.
+- The app starts also when a Windows helper program hangs.
 - `/openapi.json` and with it the API Docs page load. Both failed with error 500.
 - Sidebar sections start open, so Worlds and the other pages are visible at once.
 - Help no longer tells you to fill in a `.env` file, which nothing read.
