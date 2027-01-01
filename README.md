@@ -26,7 +26,7 @@ Resonite MCP is an integration bridge and state-of-the-art web dashboard that co
 * 👥 **Socials & Contacts**: Check who is online and join a friend's session with one click (needs a Resonite cloud login).
 * 🧭 **Worlds**: Full-text search of Resonite's public world catalog with sorting and filters, browse a hand-picked list of beautiful worlds, open a world or join a running session in Resonite, and keep favorites and a history. No login needed.
 * 🪑 **Essentials**: Search Resonite's free library of avatars, furniture, tools and gadgets with pictures, star what you like, put an item into the world you are in, and line up several avatars to choose from. No login needed.
-* 📦 **In-World Spawning**: Spawn shapes, lights and local mesh files into your session over ResoniteLink. Inventory search and spawn need your own in-world OSC responder; browsing the real cloud inventory from the dashboard is planned.
+* 📦 **In-World Spawning**: Spawn shapes, lights, 3D models (VRM, GLB, glTF) and Gaussian splats into your session over ResoniteLink, and make human figures dance. Inventory search and spawn need your own in-world OSC responder; browsing the real cloud inventory from the dashboard is planned.
 * 🏠 **World Builder**: Assemble a furnished room in your live session from a form — 5 styles, 3 sizes, 4 furniture sets, spawned piece-by-piece over ResoniteLink with a full build report.
 * 📥 **Asset Downloads**: No official marketplace exists, so the page collects the real sources instead — Unity exporter, mod tools, model libraries, community links — plus the import path into Resonite.
 * 🛰️ **Fleet Apps Hub**: Live registry of every installed fleet webapp with health dots and click-to-open.
@@ -45,7 +45,10 @@ Resonite MCP is an integration bridge and state-of-the-art web dashboard that co
 | Opening worlds, joining sessions | Partial | Hands the link to Resonite on this PC (Windows only) and says `sent_unconfirmed`. Tried with Resonite already running; starting Resonite this way is not yet tried |
 | Essentials library: search, favorites, bring an item in | Implemented | No login needed. Resonite must be running on this PC (Windows only); the item appears in the world you are in, and Resonite does not confirm it |
 | Line up avatars | Implemented | You must host the world and enable ResoniteLink. Equipping is done by hand in Resonite |
-| VRM/GLB/FBX import, inventory upload | Not possible yet | ResoniteLink 0.13.1 has no such message |
+| Model import: VRM, GLB, glTF | Implemented | You must host the world and enable ResoniteLink. Brings materials, pictures and skeleton; normal maps, shine maps and face shapes are left out. Models arrive as objects, not as avatars you can wear |
+| Dancing models | Implemented | Human figures (VRM, or Mixamo-style bone names). The dance runs inside Resonite, so it goes on without this server |
+| Gaussian splats: `.ply`, `.spz` | Implemented | You must host the world and enable ResoniteLink |
+| FBX and OBJ import, inventory upload | Not possible yet | ResoniteLink 0.13.1 has no such message; convert FBX and OBJ to GLB first |
 
 ---
 

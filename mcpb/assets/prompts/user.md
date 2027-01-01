@@ -642,9 +642,10 @@ and friends. It is the correct choice whenever no client needs to be running.
 
 ## 31. Known Limitations and Working Around Them
 
-- ResoniteLink 0.13.1 does not support generic file/VRM/GLB/FBX import. The server is honest
-  about this: resonite_link_spawn with a URL/file template returns not_implemented, and the
-  /rl/world/inject-file and /rl/world/import-vrm routes return 501. The supported routes are
+- ResoniteLink 0.13.1 has no generic file import, so the server takes files apart itself. VRM, GLB,
+  glTF and Gaussian splats (.ply, .spz) come in through resonite_link_depot_spawn or the World page
+  (/rl/world/spawn-model, /rl/world/inject-file). FBX and OBJ do not, and resonite_link_spawn with
+  a URL/file template returns not_implemented. Other supported routes are
   import_mesh_json / spawn_mesh for procedural meshes, the fleet pipeline for staged
   Blender/VRM assets, and the OSC /worldlabs/import route for splats.
 - The avatar-info HTTP fallback returns demo data, and the gallery falls back to Unsplash

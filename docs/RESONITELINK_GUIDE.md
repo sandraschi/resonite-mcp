@@ -41,7 +41,7 @@ possible, so re-verify on upstream releases.
 | Asset imports: mesh-JSON (`import_mesh_json` / `resonite_link_import_mesh_json`) | ✅ Wrapped + live-verified 2026-07-18 |
 | Asset imports: convenience `spawn_mesh` / `resonite_link_spawn_mesh` (import + StaticMesh + MeshRenderer + optional PBS_Metallic material, one call) | ✅ Wrapped 2026-07-18, built from individually-verified steps |
 | Asset imports: texture (`import_texture_file` / `resonite_link_import_texture`) | ⚠️ Wrapped 2026-07-18, wire shape confirmed against upstream source, **not yet live-tested** |
-| Asset imports: raw mesh (`importMeshRawData`) | ❌ Not implemented — requires a binary WebSocket payload frame this client doesn't send yet; `import_mesh_raw()` raises with guidance rather than faking it. Use mesh-JSON instead. |
+| Asset imports: raw mesh (`import_mesh_raw`, `importMeshRawData`) | ✅ Implemented + live-verified 2027-01-01. Keeps texture coordinates; `spawn_mesh` and `resonite_link_import_mesh_json` use it. No bones or blendshapes yet: those still go over mesh-JSON |
 | Asset imports: audio (`import_audio_clip_file` / `spawn_audio`, tools `resonite_link_import_audio` / `resonite_link_spawn_audio`) | ✅ Wrapped + live-verified 2026-07-19 (full playback chain: StaticAudioClip → AudioClipPlayer → AudioOutput, autoplay) |
 | Asset imports: cubemap | ⚠️ Not yet wrapped |
 | Mesh source converters (`utils/gltf_meshjson.py`, `utils/stl_meshjson.py`) — GLB/glTF and STL to mesh-JSON, stdlib only | ✅ Live-verified 2026-07-18/19 against real fixtures (Marble colliders, Boomy's chassis STL, a full VRM avatar) |
@@ -186,8 +186,10 @@ returned success while dropping the data.
   #99 (no version-compat docs), #145 (texture imports). Our client
   converter (`utils/gltf_meshjson.py`) now emits the `uv0` shape with a
   comment recording all of this — revisit when upstream fixes the importer.
-- Plausible real route: `importMeshRawData` (binary frames declare UV
-  channels properly), but our client cannot send binary frames yet.
+- **Solved 2027-01-01:** `importMeshRawData` (binary frames) keeps texture
+  coordinates, and `import_mesh_raw()` now sends it. glTF counts v from the
+  top of the picture and Resonite from the bottom, so the converter flips it.
+  Meshes with blendshapes still use mesh-JSON and still lose them.
 
 ### Skinned meshes DO work (with exact recipes)
 
@@ -220,6 +222,27 @@ returned success while dropping the data.
 - `BlendShapeWeights` list exists on the renderer (face posing
   unexplored). `BipedRig.Bones` is a BodyNode→Slot dictionary (rig
   mapping, unexplored — posing via raw bone slots works without it).
+
+- **Textured AND rigged works over `importMeshRawData`** (live-verified
+  2027-01-01 with a 21-material VRM): header `boneWeightCount: 4` and
+  `bones` (inverse binds), and per vertex 4 x (int32 bone index, float32
+  weight) between the UVs and the indices. `import_mesh_raw(bones=...)` sends
+  them, and `model_import.spawn_file()` does the whole job for a file.
+- **A dance that loops without a client:** one `ValueGradientDriver<floatQ>`
+  per bone (keyframes in `Points`, `Target` = the slot's rotation field id),
+  all `Progress` fields driven by one `ValueMultiDriver<float>`, whose
+  `Value` a `Panner1D` drives (`_repeat` 1, `_speed` loops per second). See `dance.py`.
+- Just-imported pictures show as a dark, holey pattern for a few minutes
+  while Resonite processes them. Wait before hunting for a mesh bug.
+
+### Gaussian splats
+
+- `StaticGaussianSplat` (URL) + `GaussianSplatRenderer` (GaussianSplat ref)
+  show a splat (live-verified 2027-01-01). The URL must lead to an SPZ file:
+  a raw 3DGS PLY fails with "Unsupported GaussianSplat stream".
+  `utils/splat_spz.py` converts one.
+- `import_texture_file()` also accepts the .spz path and returns a usable
+  `local://` URL. SPZ v2 was tested.
 
 ### Link behavior notes
 

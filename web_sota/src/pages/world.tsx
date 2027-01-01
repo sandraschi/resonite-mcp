@@ -12,6 +12,7 @@ import {
 	Loader2,
 	Package,
 	RefreshCw,
+	Sparkles,
 	TreePine,
 	Upload,
 	User,
@@ -29,7 +30,8 @@ type AssetCategory =
 	| "props"
 	| "furniture"
 	| "architecture"
-	| "misc";
+	| "misc"
+	| "splats";
 
 const CATEGORY_META: Record<
 	AssetCategory,
@@ -59,6 +61,11 @@ const CATEGORY_META: Record<
 		label: "Misc",
 		icon: <FolderOpen className="w-3.5 h-3.5" />,
 		hint: "~/Documents/ResoniteAssets/misc/",
+	},
+	splats: {
+		label: "Splats",
+		icon: <Sparkles className="w-3.5 h-3.5" />,
+		hint: "~/Documents/ResoniteAssets/splats/",
 	},
 };
 
@@ -174,27 +181,51 @@ async function updateSlot(payload: {
 	return r.json();
 }
 
-async function injectFile(formData: FormData) {
-	const r = await fetch(apiUrl("/rl/world/inject-file"), {
-		method: "POST",
-		body: formData,
-	});
-	if (!r.ok) throw new Error(await r.text());
-	return r.json();
+interface SpawnResult {
+	slot: string;
+	dancing: boolean;
+	warnings: string[];
 }
 
-async function importAsset(payload: {
+async function readSpawnResult(r: Response): Promise<SpawnResult> {
+	if (!r.ok) {
+		const body = (await r.json().catch(() => null)) as {
+			detail?: unknown;
+		} | null;
+		throw new Error(
+			typeof body?.detail === "string"
+				? body.detail
+				: `Spawn failed (${r.status})`,
+		);
+	}
+	return r.json() as Promise<SpawnResult>;
+}
+
+async function injectFile(formData: FormData) {
+	return readSpawnResult(
+		await fetch(apiUrl("/rl/world/inject-file"), {
+			method: "POST",
+			body: formData,
+		}),
+	);
+}
+
+async function spawnAsset(payload: {
 	file_path: string;
 	target_slot: string;
-	position: { x: number; y: number; z: number };
+	pos_x: number;
+	pos_y: number;
+	pos_z: number;
+	scale: number;
+	dance: boolean;
 }) {
-	const r = await fetch(apiUrl("/rl/world/import-vrm"), {
-		method: "POST",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify(payload),
-	});
-	if (!r.ok) throw new Error(await r.text());
-	return r.json();
+	return readSpawnResult(
+		await fetch(apiUrl("/rl/world/spawn-model"), {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(payload),
+		}),
+	);
 }
 
 // ---------------------------------------------------------------------------
@@ -455,6 +486,8 @@ function AssetPanel({ targetSlot }: { targetSlot: string | null }) {
 	const [category, setCategory] = useState<AssetCategory>("avatars");
 	const [selectedPath, setSelectedPath] = useState("");
 	const [pos, setPos] = useState({ x: 0, y: 0, z: 0 });
+	const [scale, setScale] = useState("1");
+	const [dance, setDance] = useState(false);
 	const [toast, setToast] = useState<{ ok: boolean; msg: string } | null>(null);
 	const [dragActive, setDragActive] = useState(false);
 
@@ -463,51 +496,59 @@ function AssetPanel({ targetSlot }: { targetSlot: string | null }) {
 		queryFn: () => fetchAssets(category),
 	});
 
+	const onSpawned = ({ slot, dancing, warnings }: SpawnResult) => {
+		const msg = `${slot} is in the world${dancing ? " and dancing" : ""}.`;
+		setToast({ ok: true, msg: [msg, ...warnings].join(" ") });
+		void queryClient.invalidateQueries({ queryKey: ["rl-children"] });
+		setTimeout(() => setToast(null), warnings.length ? 15000 : 4000);
+	};
+	const onFailed = (e: Error) => {
+		setToast({ ok: false, msg: e.message });
+		setTimeout(() => setToast(null), 10000);
+	};
 	const spawnMutation = useMutation({
-		mutationFn: importAsset,
-		onSuccess: () => {
-			setToast({ ok: true, msg: "Asset spawned! Check Resonite." });
-			void queryClient.invalidateQueries({ queryKey: ["rl-children"] });
-			setTimeout(() => setToast(null), 4000);
-		},
-		onError: (e: Error) => {
-			setToast({ ok: false, msg: e.message });
-			setTimeout(() => setToast(null), 6000);
-		},
+		mutationFn: spawnAsset,
+		onSuccess: onSpawned,
+		onError: onFailed,
 	});
-
 	const injectMutation = useMutation({
 		mutationFn: injectFile,
-		onSuccess: () => {
-			setToast({ ok: true, msg: "File injected into world!" });
-			void queryClient.invalidateQueries({ queryKey: ["rl-children"] });
-			setTimeout(() => setToast(null), 4000);
-		},
-		onError: (e: Error) => {
-			setToast({ ok: false, msg: `Injection failed: ${e.message}` });
-			setTimeout(() => setToast(null), 6000);
-		},
+		onSuccess: onSpawned,
+		onError: onFailed,
 	});
+	const busy = spawnMutation.isPending || injectMutation.isPending;
+	const size = Number.parseFloat(scale);
+	const sizeOk = size > 0;
 
 	const handleInject = () => {
 		if (!selectedPath) return;
 		spawnMutation.mutate({
 			file_path: selectedPath,
 			target_slot: targetSlot ?? "Root",
-			position: pos,
+			pos_x: pos.x,
+			pos_y: pos.y,
+			pos_z: pos.z,
+			scale: size,
+			dance,
 		});
 	};
 
-	const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-		const file = e.target.files?.[0];
-		if (!file) return;
+	const sendFile = (file: File | undefined) => {
+		if (!file || busy || !sizeOk) return;
 		const formData = new FormData();
 		formData.append("file", file);
 		formData.append("target_slot", targetSlot ?? "Root");
 		formData.append("pos_x", pos.x.toString());
 		formData.append("pos_y", pos.y.toString());
 		formData.append("pos_z", pos.z.toString());
+		formData.append("scale", size.toString());
+		formData.append("dance", dance.toString());
 		injectMutation.mutate(formData);
+	};
+
+	const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+		sendFile(e.target.files?.[0]);
+		e.target.value = "";
 	};
 
 	const handleDrag = (e: React.DragEvent) => {
@@ -521,16 +562,7 @@ function AssetPanel({ targetSlot }: { targetSlot: string | null }) {
 		e.preventDefault();
 		e.stopPropagation();
 		setDragActive(false);
-		const file = e.dataTransfer.files?.[0];
-		if (file) {
-			const formData = new FormData();
-			formData.append("file", file);
-			formData.append("target_slot", targetSlot ?? "Root");
-			formData.append("pos_x", pos.x.toString());
-			formData.append("pos_y", pos.y.toString());
-			formData.append("pos_z", pos.z.toString());
-			injectMutation.mutate(formData);
-		}
+		sendFile(e.dataTransfer.files?.[0]);
 	};
 
 	const handleCategoryChange = (cat: AssetCategory) => {
@@ -553,6 +585,7 @@ function AssetPanel({ targetSlot }: { targetSlot: string | null }) {
 			<button
 				type="button"
 				aria-label="Drop a 3D file here, or activate to browse files"
+				disabled={busy || !sizeOk}
 				onDragEnter={handleDrag}
 				onDragOver={handleDrag}
 				onDragLeave={handleDrag}
@@ -578,10 +611,12 @@ function AssetPanel({ targetSlot }: { targetSlot: string | null }) {
 					/>
 					<span>
 						<span className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-							Drag & Drop 3D File
+							{injectMutation.isPending
+								? "Bringing it in..."
+								: "Drag & Drop 3D File"}
 						</span>
 						<span className="block text-[9px] text-slate-400 mt-1">
-							.VRM, .FBX, .GLB, .OBJ, .SPLAT
+							Models: .VRM, .GLB - Splats: .PLY, .SPZ
 						</span>
 					</span>
 					<span className="px-3 py-1.5 rounded-lg bg-white/5 text-[9px] font-bold text-slate-300 uppercase tracking-tighter">
@@ -597,7 +632,7 @@ function AssetPanel({ targetSlot }: { targetSlot: string | null }) {
 				type="file"
 				className="hidden"
 				onChange={handleFileUpload}
-				accept=".vrm,.fbx,.obj,.glb,.gltf,.blend,.ply,.splat"
+				accept=".vrm,.glb,.gltf,.ply,.spz"
 			/>
 
 			<div className="flex flex-wrap gap-1">
@@ -688,10 +723,40 @@ function AssetPanel({ targetSlot }: { targetSlot: string | null }) {
 				</div>
 			</div>
 
+			<div className="flex items-center gap-4">
+				<label className="flex items-center gap-2 text-xs text-slate-300">
+					Size
+					<input
+						type="number"
+						min="0.01"
+						step="0.1"
+						value={scale}
+						onChange={(e) => setScale(e.target.value)}
+						aria-invalid={!sizeOk}
+						className={cn(
+							"w-20 bg-card/40 border rounded-lg px-2 py-1.5 text-xs font-mono text-slate-200 outline-none focus:border-violet-500/50",
+							sizeOk ? "border-white/10" : "border-red-500/60",
+						)}
+					/>
+				</label>
+				<label
+					className="flex items-center gap-2 text-xs text-slate-300"
+					title="For human figures with a skeleton, such as VRM avatars"
+				>
+					<input
+						type="checkbox"
+						checked={dance}
+						onChange={(e) => setDance(e.target.checked)}
+						className="accent-violet-500"
+					/>
+					Let it dance
+				</label>
+			</div>
+
 			<button
 				type="button"
 				onClick={handleInject}
-				disabled={!selectedPath || spawnMutation.isPending}
+				disabled={!selectedPath || busy || !sizeOk}
 				className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-40 text-white text-xs font-bold uppercase tracking-widest transition-all active:scale-95"
 			>
 				{spawnMutation.isPending ? (

@@ -20,6 +20,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   paging and favorites; "Bring into Resonite" puts an item into the current world; "Line up" brings in up to 12
   avatars and stands them around you over ResoniteLink. Twelve hand-picked avatars come first.
 - MCP tool `resonite_essentials` and `/api/essentials` routes for the same.
+- Model import (the web app's spawn and `resonite_link_depot_spawn`) brings in the file's own materials and pictures, one
+  material per part, and puts every part where the file places it. The result lists what was left out, such as normal
+  maps, shine maps and vertex colours.
+- Rigged models (VRM, glTF and GLB with a skeleton) come in with their bones, and human figures can dance: tick "Let it
+  dance" on the World page or pass `dance=True` to `resonite_link_depot_spawn`. The dance runs inside Resonite, so it goes
+  on without this server; delete the model's "Dance" slot to stop it.
+- Gaussian splats (`.ply`, converted to SPZ, and `.spz`) can be spawned from the World page and from the new "splat" depot.
+- World page: the import button and the drop zone work (both always failed before), with a size, a Splats category and
+  the parent slot you picked. The file lists show only types that can be spawned.
+
+### Removed
+- `POST /rl/world/import-vrm`, which always answered 501. Use `/rl/world/spawn-model`.
 
 ### Changed
 - OSC commands (world, avatar, ProtoFlux, inventory, session start) now return `sent_unconfirmed` instead of
@@ -33,6 +45,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Dashboard: Help, Settings, Sessions, Logs, Search, Chat and other offline pages open without Resonite running.
 
 ### Fixed
+- Imported meshes keep their texture coordinates: they now go over ResoniteLink's binary route, and glTF pictures are no
+  longer upside down. Resonite silently dropped the coordinates before. Meshes with bones or blendshapes still lose them.
 - Polling `/api/logs` with `after_id` no longer skips entries written in the same second.
 - Live view on the Logs page no longer repeats old rows. New rows appear on top, and none are lost when many arrive at once.
 - `/api/search` and `/api/llm/providers` were missing, so Search and the model picker never worked.

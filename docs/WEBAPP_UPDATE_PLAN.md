@@ -35,7 +35,7 @@ actually runs. Grepped both files directly to confirm this, not assumed.
 | Page | Status | Detail |
 |---|---|---|
 | `resonite_link.tsx` | **Mostly real** | connect/status/discover/field/children/reflect all call real code. Fix needed: defaults to guessed ports (4242, or the UI's own placeholder "37166") instead of calling the real `/rl/discover` first. Header wrongly claims protocol "v0.8.3" (real target is 0.13.1). |
-| `world.tsx` | **Mostly real** | root/children/node/asset-files/vrm-files all real, scanning real directories. write-field/inject-file endpoints are real but honestly always fail (protocol has no generic file import) — same correct pattern as import-vrm's 501. |
+| `world.tsx` | **Mostly real** | root/children/node/asset-files/vrm-files all real, scanning real directories. inject-file and spawn-model import models and Gaussian splats (since 2027-01-01). write-field is real but honestly always fails. |
 | `avatar.tsx` | **Real** | all 5 endpoints exist, call real `http_functions`. |
 | `protoflux.tsx` | **Mostly real** | shares resonite_link's real endpoints. |
 | `osc.tsx` | **Real** | all 6 endpoints exist and are wired. |
