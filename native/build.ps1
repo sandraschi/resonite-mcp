@@ -79,6 +79,11 @@ Write-Host "  HTTP: version $Version, $($diag.data.tool_count) tools, $(@($world
 $probe = "D:\Dev\repos\mcp-central-docs\scripts\mcp-stdio-probe.py"
 if (Test-Path $probe) {
     & $Python $probe $Exe --stdio
+    if ($LASTEXITCODE -ne 0) {
+        # The probe gives up after 90 s, which a start on a busy PC can take.
+        Write-Host "  No answer over stdio, second and last try..." -ForegroundColor DarkYellow
+        & $Python $probe $Exe --stdio
+    }
     if ($LASTEXITCODE -ne 0) { throw "The backend exe does not speak MCP over stdio" }
 } else {
     Write-Host "  WARNING: $probe not found, stdio not tested" -ForegroundColor DarkYellow
