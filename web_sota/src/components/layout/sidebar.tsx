@@ -139,25 +139,10 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
 		grouped[item.section].push(item);
 	}
 
-	// Dynamic initial state: expand any section containing the active path
+	// All open at the start: a page in a closed section is a page nobody finds.
 	const [expandedSections, setExpandedSections] = useState<
 		Record<string, boolean>
-	>(() => {
-		const initial: Record<string, boolean> = {
-			main: true,
-			world: false,
-			identity: false,
-			systems: false,
-			social: false,
-			dev: false,
-		};
-		for (const item of navItems) {
-			if (location.pathname === item.href) {
-				initial[item.section] = true;
-			}
-		}
-		return initial;
-	});
+	>(() => Object.fromEntries(Object.keys(sections).map((s) => [s, true])));
 
 	const toggleSection = (sectionId: string) => {
 		setExpandedSections((prev) => ({
@@ -205,7 +190,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
 
 			{/* Nav */}
 			<nav
-				className="flex-1 overflow-y-auto py-3 space-y-4 px-2 scrollbar-none"
+				className="flex-1 overflow-y-auto py-3 space-y-4 px-2"
 				aria-label="Site navigation"
 			>
 				{Object.entries(grouped).map(([sec, items]) => {

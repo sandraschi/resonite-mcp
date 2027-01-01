@@ -11,9 +11,8 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { apiUrl } from "@/lib/api-base";
 
-const OLLAMA = "http://localhost:11434";
-const BACKEND = "";
 const HISTORY_KEY = "resonite-mcp-chat-history";
 const PERSONALITY_KEY = "resonite-mcp-chat-personality";
 
@@ -286,7 +285,7 @@ export function Chat() {
 	useEffect(() => {
 		(async () => {
 			try {
-				const r = await fetch(`${BACKEND}/api/llm/providers`);
+				const r = await fetch(apiUrl("/api/llm/providers"));
 				if (r.ok) {
 					const d = await r.json();
 					const names: string[] = (d.ollama ?? []).map(
@@ -341,22 +340,25 @@ export function Chat() {
 			setLoading(true);
 			if (!overrideMsg) isNearBottomRef.current = true;
 			try {
-				const r = await fetch(`${OLLAMA}/api/chat`, {
+				const r = await fetch(apiUrl("/api/llm/chat"), {
 					method: "POST",
 					headers: { "Content-Type": "application/json" },
 					body: JSON.stringify({
 						model,
 						messages: [{ role: "system", content: systemPrompt }, ...next],
-						stream: false,
 					}),
 				});
-				if (!r.ok) throw new Error(`Ollama HTTP ${r.status}`);
-				const data = (await r.json()) as { message?: { content?: string } };
+				const data = (await r.json().catch(() => null)) as {
+					message?: { content?: string };
+					detail?: string;
+				} | null;
+				if (!r.ok)
+					throw new Error(data?.detail ?? `Chat failed (HTTP ${r.status})`);
 				setMessages((m) => [
 					...m,
 					{
 						role: "assistant",
-						content: data.message?.content ?? "(empty)",
+						content: data?.message?.content ?? "(empty)",
 						ts: new Date().toISOString(),
 					},
 				]);

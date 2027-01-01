@@ -10,6 +10,7 @@ import {
 	Star,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { apiUrl } from "@/lib/api-base";
 
 type FleetApp = {
 	id: string;
@@ -40,7 +41,7 @@ export function AppsPage() {
 	const [view, setView] = useState<"cards" | "list">("cards");
 
 	useEffect(() => {
-		fetch(`/api/apps`)
+		fetch(apiUrl("/api/apps"))
 			.then((r) => {
 				if (!r.ok) throw new Error(`HTTP ${r.status}`);
 				return r.json();
@@ -50,7 +51,7 @@ export function AppsPage() {
 				setApps(list);
 				setFleetTotal(j.fleet_total ?? 0);
 				list.forEach((a) => {
-					fetch(`/api/apps/health?port=${a.port}`)
+					fetch(apiUrl(`/api/apps/health?port=${a.port}`))
 						.then((r) => r.json())
 						.then((h) => setHealth((prev) => ({ ...prev, [a.port]: h })))
 						.catch(() =>
@@ -103,7 +104,7 @@ export function AppsPage() {
 		}
 		setStarting((s) => ({ ...s, [app.id]: true }));
 		try {
-			const r = await fetch(`/api/apps/ensure`, {
+			const r = await fetch(apiUrl("/api/apps/ensure"), {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({ id: app.id, port: app.port }),
@@ -135,7 +136,7 @@ export function AppsPage() {
 						"_blank",
 					);
 				}
-				const hr = await fetch(`/api/apps/health?port=${app.port}`)
+				const hr = await fetch(apiUrl(`/api/apps/health?port=${app.port}`))
 					.then((x) => x.json())
 					.catch(() => null);
 				if (hr) setHealth((prev) => ({ ...prev, [app.port]: hr }));
@@ -146,7 +147,7 @@ export function AppsPage() {
 			) {
 				for (let i = 0; i < 15; i++) {
 					await new Promise((res) => setTimeout(res, 1000));
-					const hr = await fetch(`/api/apps/health?port=${app.port}`)
+					const hr = await fetch(apiUrl(`/api/apps/health?port=${app.port}`))
 						.then((x) => x.json())
 						.catch(() => null);
 					if (hr) {

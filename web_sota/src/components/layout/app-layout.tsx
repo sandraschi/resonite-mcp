@@ -23,8 +23,8 @@ export function AppLayout({ children }: AppLayoutProps) {
 	};
 
 	return (
-		<div className="flex min-h-screen flex-col bg-background text-foreground selection:bg-indigo-500/30">
-			<div className="flex flex-1 overflow-hidden">
+		<div className="flex h-screen flex-col bg-background text-foreground selection:bg-indigo-500/30">
+			<div className="flex min-h-0 flex-1 overflow-hidden">
 				<Sidebar collapsed={collapsed} onToggle={handleToggle} />
 				<div className="flex flex-1 flex-col overflow-hidden">
 					<Topbar />

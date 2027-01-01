@@ -9,6 +9,15 @@ export default defineConfig({
 			"@": path.resolve(__dirname, "./src"),
 		},
 	},
+	build: {
+		rollupOptions: {
+			output: {
+				// One single large file kept another fleet app's window from opening.
+				manualChunks: (id) =>
+					id.includes("node_modules") ? "vendor" : undefined,
+			},
+		},
+	},
 	server: {
 		allowedHosts: ["goliath"],
 		port: 10978,

@@ -13,7 +13,7 @@ import { Card } from "@/components/ui/card";
 import { apiUrl } from "@/lib/api-base";
 
 interface ToolParam {
-	type: string;
+	type?: string;
 	description?: string;
 }
 
@@ -24,18 +24,9 @@ interface Tool {
 }
 
 async function fetchTools(): Promise<Tool[]> {
-	try {
-		const r = await fetch(apiUrl("/api/system"));
-		if (!r.ok) throw new Error("Failed to load tools");
-		const data = (await r.json()) as { result?: { tools?: Tool[] } };
-		// Handle different API response structures
-		const toolsList =
-			(data as { tools?: Tool[] }).tools || data.result?.tools || [];
-		return toolsList;
-	} catch (err) {
-		console.error("Tool fetch error:", err);
-		return [];
-	}
+	const r = await fetch(apiUrl("/api/v1/tools"));
+	if (!r.ok) throw new Error(`Failed to load tools (HTTP ${r.status})`);
+	return ((await r.json()) as { tools: Tool[] }).tools;
 }
 
 export function Tools() {
@@ -214,7 +205,7 @@ export function Tools() {
 																		</code>
 																		<div className="flex items-center gap-3 flex-1">
 																			<span className="text-[10px] bg-muted px-1.5 py-0.5 rounded text-muted-foreground font-mono uppercase font-black">
-																				{param.type}
+																				{param.type ?? "any"}
 																			</span>
 																			<span className="text-xs text-muted-foreground italic shrink">
 																				{param.description ||
