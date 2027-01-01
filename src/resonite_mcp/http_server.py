@@ -69,7 +69,7 @@ logger = logging.getLogger(__name__)
 app = FastAPI(
     title="Resonite MCP Server",
     description="HTTP API for Resonite social VR platform control",
-    version="1.2.0",
+    version=__version__,
     docs_url="/docs",
     redoc_url="/redoc",
 )

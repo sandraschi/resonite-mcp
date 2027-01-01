@@ -15,6 +15,7 @@ import asyncio
 import logging
 from typing import Any
 
+from .. import __version__
 from ..server import server
 
 logger = logging.getLogger(__name__)
@@ -44,12 +45,12 @@ async def resonite_dashboard_card() -> dict[str, Any]:
     return {
         "status": "ok",
         "server": "Resonite MCP",
-        "version": "0.8.0",
+        "version": __version__,
         "resonite_running": res_running,
         "osc_active": osc_active,
         "osc_ports": osc_ports,
         "resonite_link_connected": rl_connected,
-        "tool_count": 55,
+        "tool_count": len(await server.list_tools()),
         "ports": {"frontend": 10978, "backend": 10979},
         "summary": (
             f"Resonite: {'Running' if res_running else 'Not running'} | "

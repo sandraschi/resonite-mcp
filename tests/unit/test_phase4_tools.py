@@ -6,6 +6,8 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
+from resonite_mcp import __version__
+
 
 class TestTelemetry:
     def test_metrics_disabled_render(self):
@@ -61,7 +63,7 @@ class TestMetricsRoutes:
         response = client.get("/api/v1/health")
         assert response.status_code == 200
         body = response.json()
-        assert body["version"] == "1.2.0"
+        assert body["version"] == __version__
         assert body["agent_lab_phase"] == 6
         assert "metrics_enabled" in body
 

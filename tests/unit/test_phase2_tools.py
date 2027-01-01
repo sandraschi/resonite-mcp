@@ -8,6 +8,8 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from fastapi.testclient import TestClient
 
+from resonite_mcp import __version__
+
 
 @pytest.fixture
 def api_client():
@@ -21,7 +23,7 @@ class TestApiV1Tool:
         response = api_client.get("/api/v1/health")
         assert response.status_code == 200
         body = response.json()
-        assert body["version"] == "1.2.0"
+        assert body["version"] == __version__
         assert body["agent_lab_phase"] == 6
 
     def test_resonite_fleet_list_presets(self, api_client: TestClient):

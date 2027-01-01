@@ -19,6 +19,7 @@ from fastmcp.server import create_proxy
 from pydantic import Field
 from starlette.responses import JSONResponse
 
+from . import __version__
 from .llm import detect_local_llms, get_best_substrate, synthesize_answer
 from .transport import run_server_async
 
@@ -77,7 +78,7 @@ _is_stdio_mode = (
 
 server = FastMCP(
     name="Resonite MCP",
-    version="0.8.0",
+    version=__version__,
     instructions="""You are a Resonite social VR platform assistant. You can help users control
 avatars, manage worlds, execute ProtoFlux scripts, and handle social interactions through
 natural language commands.
