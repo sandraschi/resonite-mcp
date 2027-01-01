@@ -16,6 +16,10 @@ Everything since 1.2.0. The dated "1.3.0 part" sections below belong to this ver
 - `/api/apps/ensure` refuses app ids that lead out of the repos folder (`..`, a drive or a network path), so it can no longer start scripts from elsewhere.
 
 ### Added
+- Windows installer: the dashboard and its server as an app, without Python or Node. It uses port 11363, so a source
+  checkout can run next to it. Searching the bundled guides is not part of it.
+- `GET /api/v1/request-log` counts the requests the server got (method, path and time only).
+- `GET /api/v1/tools` lists every MCP tool with its arguments; `POST /api/llm/chat` passes a chat on to Ollama.
 - Worlds page: public world catalog with full-text search, sorting, filters and paging, a hand-picked
   "Wonderful Worlds" list, Open and Join, favorites and history.
 - MCP tool `resonite_worlds` and `/api/worlds` routes for the same.
@@ -51,6 +55,11 @@ Everything since 1.2.0. The dated "1.3.0 part" sections below belong to this ver
 - Dashboard: Help, Settings, Sessions, Logs, Search, Chat and other offline pages open without Resonite running.
 
 ### Fixed
+- Chat and App Hub work in the installed app; they called an address that does not exist there.
+- Dev Tools lists the tools. It always showed 0.
+- `/openapi.json` and with it the API Docs page load. Both failed with error 500.
+- Sidebar sections start open, so Worlds and the other pages are visible at once.
+- Help no longer tells you to fill in a `.env` file, which nothing read.
 - The bundle's tool list names the 88 tools the server offers. It listed 104 names that were no tools and missed 13.
 - The MCP server and the status card report the package version. They said 0.8.0.
 - Imported meshes keep their texture coordinates: they now go over ResoniteLink's binary route, and glTF pictures are no

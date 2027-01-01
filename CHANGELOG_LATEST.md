@@ -9,6 +9,8 @@
   dance runs inside Resonite and goes on without this server.
 - **Gaussian splats**: `.ply` and `.spz` files can be placed in the world.
 - **World Builder, Spawned and Apps pages**.
+- **Windows installer**: `resonite-mcp-1.3.0-setup.exe` has the dashboard and its server; no Python or Node needed. It is
+  not signed, so Windows asks before the first run: **More info**, then **Run anyway**.
 
 ## Changed
 - **Breaking:** commands sent over OSC now answer `sent_unconfirmed` instead of `success`, because Resonite never confirms
