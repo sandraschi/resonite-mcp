@@ -260,6 +260,7 @@ async def resonite_start_app_http() -> dict[str, Any]:
 async def resonite_system_status_http() -> dict[str, Any]:
     """Full system status - returns JSON that the webapp PresenceGate expects."""
     from .server import is_resonite_installed, is_resonite_running
+    from .tools.rest_api import has_cloud_login
 
     # Include ResoniteLink snapshot so the dashboard can show link status + port
     # without a second round-trip. Import is deferred: http_server imports this
@@ -284,7 +285,7 @@ async def resonite_system_status_http() -> dict[str, Any]:
 
     return {
         "status": "success",
-        "authenticated": True,
+        "authenticated": has_cloud_login(),
         "workspace": "Resonite MCP",
         "server_running": True,
         "resonite_installed": is_resonite_installed(),

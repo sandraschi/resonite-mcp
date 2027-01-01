@@ -37,6 +37,15 @@ export function RestApiPage() {
 		}
 	};
 
+	const { data: status } = useQuery({
+		queryKey: ["status"],
+		queryFn: async () => {
+			const r = await fetch(apiUrl("/api/status"));
+			if (!r.ok) throw new Error(`HTTP ${r.status}`);
+			return r.json() as Promise<{ authenticated: boolean }>;
+		},
+	});
+
 	const { data: platformData } = useQuery({
 		queryKey: ["platform"],
 		queryFn: async () => {
@@ -87,13 +96,15 @@ export function RestApiPage() {
 						</span>
 					</div>
 					<p className="text-xs text-slate-400">
-						Version:{" "}
-						<span className="text-white">{platformData?.version || "N/A"}</span>
+						Studio:{" "}
+						<span className="text-white">
+							{platformData?.platform?.studioNameLong || "N/A"}
+						</span>
 					</p>
 					<p className="text-xs text-slate-400">
-						Build:{" "}
+						Steam app id:{" "}
 						<span className="text-white font-mono">
-							{platformData?.build || "N/A"}
+							{platformData?.platform?.steamAppId || "N/A"}
 						</span>
 					</p>
 				</div>
@@ -101,14 +112,22 @@ export function RestApiPage() {
 					<div className="flex items-center gap-2 text-emerald-400 mb-1">
 						<Shield className="w-4 h-4" />
 						<span className="text-[10px] font-bold uppercase tracking-wider">
-							Core Auth
+							Cloud login
 						</span>
 					</div>
 					<p className="text-xs text-slate-400">
-						Authenticated: <span className="text-emerald-400">Yes</span>
+						Login set:{" "}
+						<span
+							className={
+								status?.authenticated ? "text-emerald-400" : "text-white"
+							}
+						>
+							{status ? (status.authenticated ? "Yes" : "No") : "N/A"}
+						</span>
 					</p>
-					<p className="text-xs text-slate-500 italic">
-						Connected via local Resonite session
+					<p className="text-xs text-slate-500">
+						Public sessions need no login. Contacts and messages do: set
+						RESONITE_USER_ID and RESONITE_TOKEN, then restart this app.
 					</p>
 				</div>
 				<div className="glass-card p-4 space-y-2">

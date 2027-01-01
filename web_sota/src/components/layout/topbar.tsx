@@ -3,7 +3,7 @@ import { ExternalLink, HelpCircle, LayoutGrid, Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { APPS_CATALOG } from "@/common/apps-catalog";
-import { apiUrl } from "@/lib/api-base";
+import { apiUrl, isTauri } from "@/lib/api-base";
 
 // EXPERIMENTAL light mode (invert hack). Not fleet standard — see index.css.
 // Toggling `.dark` off the root flips the invert filter; persisted so the
@@ -132,45 +132,47 @@ export function Topbar() {
 							: "Backend Down"}
 				</Link>
 
-				{/* Global Apps Navigation */}
-				<DropdownMenu.Root>
-					<DropdownMenu.Trigger asChild>
-						<button
-							type="button"
-							className="flex items-center gap-2 rounded-md border border-border bg-muted/50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-foreground hover:bg-muted transition-all duration-300 focus:outline-none focus:ring-1 focus:ring-indigo-500 glass"
-						>
-							<LayoutGrid className="h-3.5 w-3.5" />
-							Fleet
-						</button>
-					</DropdownMenu.Trigger>
+				{/* Dev-server links that open in this window: in the installed app there would be no way back. */}
+				{!isTauri() && (
+					<DropdownMenu.Root>
+						<DropdownMenu.Trigger asChild>
+							<button
+								type="button"
+								className="flex items-center gap-2 rounded-md border border-border bg-muted/50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-foreground hover:bg-muted transition-all duration-300 focus:outline-none focus:ring-1 focus:ring-indigo-500 glass"
+							>
+								<LayoutGrid className="h-3.5 w-3.5" />
+								Fleet
+							</button>
+						</DropdownMenu.Trigger>
 
-					<DropdownMenu.Portal>
-						<DropdownMenu.Content
-							className="z-50 min-w-[220px] animate-in fade-in zoom-in-95 data-[side=bottom]:slide-in-from-top-2 rounded-lg border border-border bg-background p-1 shadow-2xl glass"
-							sideOffset={5}
-							align="end"
-						>
-							<DropdownMenu.Label className="px-2 py-1.5 text-xs font-bold text-muted-foreground uppercase tracking-[0.2em] opacity-80">
-								Switch Console
-							</DropdownMenu.Label>
+						<DropdownMenu.Portal>
+							<DropdownMenu.Content
+								className="z-50 min-w-[220px] animate-in fade-in zoom-in-95 data-[side=bottom]:slide-in-from-top-2 rounded-lg border border-border bg-background p-1 shadow-2xl glass"
+								sideOffset={5}
+								align="end"
+							>
+								<DropdownMenu.Label className="px-2 py-1.5 text-xs font-bold text-muted-foreground uppercase tracking-[0.2em] opacity-80">
+									Switch Console
+								</DropdownMenu.Label>
 
-							<div className="h-px bg-border my-1" />
+								<div className="h-px bg-border my-1" />
 
-							{APPS_CATALOG.map((app) => (
-								<DropdownMenu.Item key={app.id} asChild>
-									<a
-										href={app.url}
-										className="flex w-full select-none items-center rounded-md px-2 py-1.5 text-sm text-muted-foreground hover:bg-indigo-500/10 hover:text-foreground focus:bg-indigo-500/10 focus:text-foreground outline-none cursor-pointer transition-colors duration-200"
-									>
-										<app.icon className="mr-2 h-4 w-4 text-muted-foreground" />
-										<span>{app.label}</span>
-										<ExternalLink className="ml-auto h-3 w-3 opacity-30 group-hover:opacity-100" />
-									</a>
-								</DropdownMenu.Item>
-							))}
-						</DropdownMenu.Content>
-					</DropdownMenu.Portal>
-				</DropdownMenu.Root>
+								{APPS_CATALOG.map((app) => (
+									<DropdownMenu.Item key={app.id} asChild>
+										<a
+											href={app.url}
+											className="flex w-full select-none items-center rounded-md px-2 py-1.5 text-sm text-muted-foreground hover:bg-indigo-500/10 hover:text-foreground focus:bg-indigo-500/10 focus:text-foreground outline-none cursor-pointer transition-colors duration-200"
+										>
+											<app.icon className="mr-2 h-4 w-4 text-muted-foreground" />
+											<span>{app.label}</span>
+											<ExternalLink className="ml-auto h-3 w-3 opacity-30 group-hover:opacity-100" />
+										</a>
+									</DropdownMenu.Item>
+								))}
+							</DropdownMenu.Content>
+						</DropdownMenu.Portal>
+					</DropdownMenu.Root>
+				)}
 
 				<Link
 					to="/help"

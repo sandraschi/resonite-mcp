@@ -31,7 +31,7 @@ type Health = { port: number; alive: boolean; status_code?: number };
 
 export function AppsPage() {
 	const [apps, setApps] = useState<FleetApp[]>([]);
-	const [fleetTotal, setFleetTotal] = useState(0);
+	const [fleetTotal, setFleetTotal] = useState<number | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [health, setHealth] = useState<Record<number, Health>>({});
 	const [starting, setStarting] = useState<Record<string, boolean>>({});
@@ -187,6 +187,27 @@ export function AppsPage() {
 		}
 	};
 
+	if (fleetTotal === 0) {
+		return (
+			<div
+				className="rounded-2xl border border-border bg-card p-6 space-y-3 max-w-[75ch]"
+				data-testid="apps-no-registry"
+			>
+				<h1 className="text-2xl font-bold tracking-tight">App Hub</h1>
+				<p className="text-sm">There are no other apps to show on this PC.</p>
+				<p className="text-sm text-muted-foreground leading-relaxed">
+					This page starts and opens the other apps of a development setup. It
+					reads them from a list called fleet-registry.json, which this PC does
+					not have. Everything else in Resonite MCP works without it.
+				</p>
+				<p className="text-sm text-muted-foreground leading-relaxed">
+					If you have such a list, set FLEET_REGISTRY_PATH to its full path and
+					restart this app.
+				</p>
+			</div>
+		);
+	}
+
 	return (
 		<div className="space-y-6" data-testid="apps-page">
 			{/* Hero */}
@@ -220,7 +241,7 @@ export function AppsPage() {
 						</p>
 						<div className="flex flex-wrap gap-2 text-xs font-mono">
 							<span className="px-2 py-1 rounded bg-white/5 border border-white/10">
-								{fleetTotal} repos total
+								{fleetTotal ?? "..."} repos total
 							</span>
 							<span className="px-2 py-1 rounded bg-gh-green/10 border border-gh-green/20 text-gh-green">
 								{apps.length} with ports
@@ -456,7 +477,7 @@ export function AppsPage() {
 				</div>
 			)}
 
-			{filtered.length === 0 && (
+			{fleetTotal !== null && filtered.length === 0 && (
 				<p className="text-sm text-muted-foreground text-center py-8">
 					No apps match filter.
 				</p>

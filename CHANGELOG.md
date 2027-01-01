@@ -55,6 +55,11 @@ Everything since 1.2.0. The dated "1.3.0 part" sections below belong to this ver
 - Dashboard: Help, Settings, Sessions, Logs, Search, Chat and other offline pages open without Resonite running.
 
 ### Fixed
+- The Cloud API page says whether a cloud login is set. It always said "Authenticated: Yes", and so did `/api/status`.
+- A login through `RESONITE_USER_ID` and `RESONITE_TOKEN` works: the user id was ignored, so Contacts and the cloud
+  variables still asked for a login.
+- App Hub explains why it is empty on a PC without a fleet registry.
+- The installed app has no Fleet menu: its links led to development servers, with no way back.
 - Chat and App Hub work in the installed app; they called an address that does not exist there.
 - "Resonite running" is shown only when it is. Any program with "resonite" in its name counted, also this app itself.
 - Opening the dashboard without Resonite no longer makes Windows Firewall ask for network access.

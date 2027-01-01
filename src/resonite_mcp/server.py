@@ -413,13 +413,15 @@ async def launch_resonite(request):
 @server.custom_route("/api/status", methods=["GET"])
 async def get_status(request):
     """SOTA Status endpoint."""
+    from .tools.rest_api import has_cloud_login
+
     installed = is_resonite_installed()
     running = await asyncio.to_thread(is_resonite_running)
 
     return JSONResponse(
         {
             "status": "success",
-            "authenticated": True,
+            "authenticated": has_cloud_login(),
             "workspace": "Resonite MCP",
             "server_running": True,
             "resonite_installed": installed,

@@ -32,13 +32,23 @@ RESONITE_API = "https://api.resonite.com"
 _token_store: dict[str, str] = {}  # {"user_id": ..., "token": ...}
 
 
+def _user_id() -> str:
+    """User id of the login, or "" without one."""
+    return _token_store.get("user_id") or os.getenv("RESONITE_USER_ID", "")
+
+
 def _auth_headers() -> dict[str, str]:
     """Build Authorization header from stored or env token."""
-    user_id = _token_store.get("user_id") or os.getenv("RESONITE_USER_ID", "")
+    user_id = _user_id()
     token = _token_store.get("token") or os.getenv("RESONITE_TOKEN", "")
     if not (user_id and token):
         return {}
     return {"Authorization": f"res {user_id}:{token}"}
+
+
+def has_cloud_login() -> bool:
+    """Whether the cloud tools have a user id and token to send. Not whether Resonite still accepts them."""
+    return bool(_auth_headers())
 
 
 # ── Authentication ────────────────────────────────────────────────────────────
@@ -207,7 +217,7 @@ async def resonite_rest_get_records(
     if not auth:
         return {"status": "error", "detail": "Not authenticated. Call resonite_rest_login first."}
 
-    uid = user_id or _token_store.get("user_id", "")
+    uid = user_id or _user_id()
     if not uid:
         return {"status": "error", "detail": "user_id unknown - pass explicitly or login first."}
 
@@ -265,7 +275,7 @@ async def resonite_rest_send_message(
     if not auth:
         return {"status": "error", "detail": "Not authenticated. Call resonite_rest_login first."}
 
-    sender_id = _token_store.get("user_id", "")
+    sender_id = _user_id()
     body = {
         "id": f"M-{uuid.uuid4()}",
         "senderId": sender_id,
@@ -332,7 +342,7 @@ async def resonite_cloud_var_list(
     {"status": "ok", "variables": [...], "count": int}
     """
     auth = _auth_headers()
-    uid = user_id or _token_store.get("user_id", "")
+    uid = user_id or _user_id()
     if not auth or not uid:
         return {
             "status": "error",
@@ -374,7 +384,7 @@ async def resonite_cloud_var_get(
     {"status": "ok", "path": str, "value": any}
     """
     auth = _auth_headers()
-    uid = user_id or _token_store.get("user_id", "")
+    uid = user_id or _user_id()
     if not auth or not uid:
         return {
             "status": "error",
@@ -418,7 +428,7 @@ async def resonite_cloud_var_set(
     {"status": "ok", "path": str, "value": any}
     """
     auth = _auth_headers()
-    uid = user_id or _token_store.get("user_id", "")
+    uid = user_id or _user_id()
     if not auth or not uid:
         return {
             "status": "error",
@@ -458,7 +468,7 @@ async def resonite_cloud_var_delete(
     {"status": "ok", "path": str}
     """
     auth = _auth_headers()
-    uid = user_id or _token_store.get("user_id", "")
+    uid = user_id or _user_id()
     if not auth or not uid:
         return {
             "status": "error",
@@ -495,7 +505,7 @@ async def resonite_friends_list() -> dict[str, Any]:
     {"status": "ok", "friends": [...], "count": int}
     """
     auth = _auth_headers()
-    uid = _token_store.get("user_id", "")
+    uid = _user_id()
     if not auth or not uid:
         return {
             "status": "error",
@@ -531,7 +541,7 @@ async def resonite_friend_requests() -> dict[str, Any]:
     {"status": "ok", "requests": [...], "count": int}
     """
     auth = _auth_headers()
-    uid = _token_store.get("user_id", "")
+    uid = _user_id()
     if not auth or not uid:
         return {
             "status": "error",
