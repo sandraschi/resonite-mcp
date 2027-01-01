@@ -30,8 +30,8 @@ def decimate_mesh_json(mesh_json: dict[str, Any], target_ratio: float) -> dict[s
         This is a size-based knob, not a target triangle count - the
         actual reduction depends on how the geometry is distributed.
 
-    Only the first submesh is decimated (matches this project's converters,
-    which currently always emit exactly one). Only position is used for
+    Every submesh is decimated and keeps its place in the list, so materials
+    still match. Only position is used for
     clustering; normals from whichever vertex is kept survive as-is (not
     re-averaged) - acceptable for a proof-of-pipeline pass, not a
     production simplifier.
@@ -40,7 +40,7 @@ def decimate_mesh_json(mesh_json: dict[str, Any], target_ratio: float) -> dict[s
         raise ValueError(f"target_ratio must be between 0 and 1, got {target_ratio}")
 
     vertices = mesh_json["vertices"]
-    triangles = mesh_json["submeshes"][0]["triangles"]
+    triangles = [t for submesh in mesh_json["submeshes"] for t in submesh["triangles"]]
     if not vertices or not triangles:
         raise ValueError("mesh_json has no vertices/triangles to decimate")
 
@@ -73,27 +73,30 @@ def decimate_mesh_json(mesh_json: dict[str, Any], target_ratio: float) -> dict[s
             new_vertices.append(v)  # keep the first vertex seen in this cell as-is
         old_to_new.append(new_idx)
 
-    new_triangles: list[dict[str, int]] = []
+    new_submeshes: list[dict[str, Any]] = []
     degenerate_dropped = 0
-    for tri in triangles:
-        a = old_to_new[tri["vertex0Index"]]
-        b = old_to_new[tri["vertex1Index"]]
-        c = old_to_new[tri["vertex2Index"]]
-        if a == b or b == c or a == c:
-            degenerate_dropped += 1
-            continue
-        new_triangles.append({"vertex0Index": a, "vertex1Index": b, "vertex2Index": c})
+    for submesh in mesh_json["submeshes"]:
+        new_triangles: list[dict[str, int]] = []
+        for tri in submesh["triangles"]:
+            a = old_to_new[tri["vertex0Index"]]
+            b = old_to_new[tri["vertex1Index"]]
+            c = old_to_new[tri["vertex2Index"]]
+            if a == b or b == c or a == c:
+                degenerate_dropped += 1
+                continue
+            new_triangles.append({"vertex0Index": a, "vertex1Index": b, "vertex2Index": c})
+        new_submeshes.append({"$type": "triangles", "triangles": new_triangles})
 
     return {
         "vertices": new_vertices,
-        "submeshes": [{"$type": "triangles", "triangles": new_triangles}],
+        "submeshes": new_submeshes,
         "_decimation_stats": {
             "technique": "vertex_clustering",
             "cell_size": cell_size,
             "original_vertices": len(vertices),
             "original_triangles": len(triangles),
             "new_vertices": len(new_vertices),
-            "new_triangles": len(new_triangles),
+            "new_triangles": sum(len(s["triangles"]) for s in new_submeshes),
             "degenerate_triangles_dropped": degenerate_dropped,
         },
     }

@@ -3,7 +3,7 @@ glTF/GLB -> ResoniteLink mesh-JSON converter.
 
 Bridges blender-mcp's glTF exports (home-shell refinery, furniture kit-bash,
 and eventually VRM-derived avatar meshes) into the wire format resonite-mcp's
-ResoniteLinkClient.import_mesh_json() sends over the wire - see
+ResoniteLinkClient.import_mesh_raw() packs for the wire - see
 resonite_mcp.resonite_link for the schema this targets.
 
 COORDINATE FIX (confirmed live 2026-07-19): glTF (right-handed, Y-up,
@@ -25,23 +25,22 @@ Reads GLB binary containers (JSON chunk + BIN chunk) using only the stdlib -
 no pygltflib/trimesh dependency, so nothing new to install on Goliath.
 
 HONESTY NOTE: vertex "position" and "normal" (with the coordinate fix
-above) are now live-verified end-to-end. UVs are MeshX-style per-channel
-keys: vertex["uv0"] = {"$type": "2D", "uv": {"x", "y"}} (live-verified
-2026-09-18: a 21-material textured VRM avatar rendered correctly with this
-shape; the earlier "uvs" LIST shape is rejected by importMeshJSON with
-"UV channel 0 is already configured with 0 dimensions"). Only channel 0
-(TEXCOORD_0) is emitted.
+above) are now live-verified end-to-end. Texture coordinates are emitted as
+vertex["uv0"] = {"$type": "2D", "uv": {"x", "y"}} with y flipped, because glTF
+counts it from the top of the picture and Resonite from the bottom. They only
+survive ResoniteLinkClient.import_mesh_raw(); importMeshJSON drops them. Only
+channel 0 (TEXCOORD_0) is emitted.
 Bones/blendshapes behind include_skinning=True decode the source correctly
 but their wire shape is still UNPROVEN against a live session.
 
-Known simplifications (v1, not silent - logged as warnings):
-  - Only the first primitive of each mesh is converted; multi-material
-    meshes with several primitives will lose all but the first.
+Every node that shows a mesh adds a copy of it, moved, turned and scaled as
+the file says. Parts are grouped into one submesh per material; see
+gltf_materials.py for what is read from the materials.
+
+Known simplifications (logged as warnings):
   - Only TRIANGLES-mode primitives (glTF mode 4, the default) are handled.
-  - Multiple meshes in one glTF are merged into one combined vertex/
-    submesh list (vertex indices offset accordingly) - fine for a single
-    collider/shell blob, may not be what you want for a scene with many
-    independent objects; revisit if that case shows up.
+  - The whole file becomes one mesh, so its objects can't be moved separately.
+  - Vertex colours (COLOR_0) are not used.
 """
 
 from __future__ import annotations
@@ -49,10 +48,14 @@ from __future__ import annotations
 import base64
 import json
 import logging
+import math
 import struct
 import sys
 from pathlib import Path
 from typing import Any
+
+from .gltf_materials import read_materials
+from .gltf_rig import RigReader
 
 logger = logging.getLogger(__name__)
 
@@ -281,6 +284,20 @@ def _reflect_z_matrix(w: dict[str, float]) -> dict[str, float]:
     return _matrix_to_wire(_matrix_multiply(_matrix_multiply(z, m), z))
 
 
+def _normal_matrix(m: list[list[float]]) -> tuple[list[list[float]], bool]:
+    """(matrix that turns normals, whether m mirrors). Cofactors keep normals upright under uneven scale."""
+    c = [
+        [
+            m[(i + 1) % 3][(j + 1) % 3] * m[(i + 2) % 3][(j + 2) % 3]
+            - m[(i + 1) % 3][(j + 2) % 3] * m[(i + 2) % 3][(j + 1) % 3]
+            for j in range(3)
+        ]
+        for i in range(3)
+    ]
+    mirrors = sum(m[0][j] * c[0][j] for j in range(3)) < 0
+    return ([[-v for v in row] for row in c] if mirrors else c), mirrors
+
+
 def _build_child_to_parent_map(nodes: list[dict[str, Any]]) -> dict[int, int]:
     child_to_parent: dict[int, int] = {}
     for parent_idx, node in enumerate(nodes):
@@ -412,18 +429,36 @@ def _decode_morph_targets(
     return blendshapes
 
 
+def _placements(gltf: dict[str, Any], rigged: bool) -> list[tuple[int, list[list[float]] | None, int | None]]:
+    """(mesh index, where it goes, its node) for every mesh shown. Nowhere means: leave it in place."""
+    nodes = gltf.get("nodes", [])
+    shown = [(i, node) for i, node in enumerate(nodes) if "mesh" in node]
+    if rigged or not shown:
+        return [(i, None, None) for i in range(len(gltf["meshes"]))]
+    parents = _build_child_to_parent_map(nodes)
+    cache: dict[int, list[list[float]]] = {}
+    # glTF: the node of a mesh with a skin does not move it, its bones do.
+    return [
+        (node["mesh"], None if "skin" in node else _node_world_matrix(i, nodes, parents, cache), i) for i, node in shown
+    ]
+
+
 def gltf_to_mesh_json(
     path: str | Path,
     resonite_coordinate_fix: bool = True,
     include_skinning: bool = False,
+    rig: bool = False,
 ) -> dict[str, Any]:
-    """Convert a .glb/.gltf file into the ResoniteLink importMeshJSON payload shape.
+    """Convert a .glb/.gltf file into mesh-JSON vertices and submeshes.
 
-    Returns {"vertices": [...], "submeshes": [...]} ready to pass straight
-    into ResoniteLinkClient.import_mesh_json(**result) or .spawn_mesh(**result).
+    Returns {"vertices", "submeshes", "materials", "images", "warnings"}:
+    vertices and submeshes as ResoniteLinkClient.import_mesh_raw() takes them,
+    one material per submesh (see gltf_materials.read_materials), pictures by
+    index as (file ending, content), and what was left out. To spawn all of it,
+    use model_import.spawn_file().
     If `include_skinning` is True and the source has skin/morph data, the
     result also has "bones" and/or "blendshapes" keys (see
-    `import_mesh_json`'s signature) - pass those through too.
+    `import_mesh_json`'s signature) - only that method accepts them.
 
     resonite_coordinate_fix (default True): negate Z on every position/
     normal and reverse triangle winding to compensate for the glTF-vs-
@@ -437,10 +472,12 @@ def gltf_to_mesh_json(
     a live session (see TODO/STATUS docs) - treat any output using this
     flag as "parses the source correctly, wire shape not yet verified."
 
-    Merges every TRIANGLES-mode primitive across every mesh in the file into
-    one combined vertex/submesh list (see module docstring for the v1
-    simplifications this implies). Raises GltfConversionError with a specific
-    reason if the file has nothing convertible.
+    With `rig`, a file with a skeleton also gives "rig" (see gltf_rig.py) and
+    each vertex its "boneWeights"; meshes then stay unplaced, as their bones
+    expect. This is what model_import.py uses. include_skinning is the older,
+    separate form with forward bind matrices and blendshapes.
+    Raises GltfConversionError with a specific reason if the file has nothing
+    convertible.
     """
     path = Path(path)
     if not path.exists():
@@ -472,15 +509,33 @@ def gltf_to_mesh_json(
                 for primitive in mesh.get("primitives", []):
                     primitive["_meshExtrasTargetNames"] = target_names
 
+    def decode(index: int, reader: Any = _decode_accessor) -> list[Any]:
+        if (index, reader) not in decoded:  # parts often share one big accessor
+            decoded[index, reader] = reader(gltf, index, glb_bin, base_dir, buffer_cache)
+        return decoded[index, reader]
+
+    decoded: dict[Any, list[Any]] = {}
+    nodes = gltf.get("nodes", [])
+    reader: RigReader | None = None
+    if rig and any("mesh" in n and "skin" in n for n in nodes):
+        reader = RigReader(gltf, _build_child_to_parent_map(nodes), decode)
+
     all_vertices: list[dict[str, Any]] = []
-    all_triangles: list[dict[str, int]] = []
+    triangles_by_material: dict[int | None, list[dict[str, int]]] = {}
     all_blendshapes: list[dict[str, Any]] = []
     bones: list[dict[str, Any]] | None = None
     vertex_offset = 0
     primitives_converted = 0
     primitives_skipped = 0
 
-    for mesh_idx, mesh in enumerate(meshes):
+    for mesh_idx, matrix, node_idx in _placements(gltf, rigged=include_skinning):
+        mesh = meshes[mesh_idx]
+        normal_matrix, mirrors = _normal_matrix(matrix) if matrix else (None, False)
+        first_bone = own_bone = None
+        if reader and "skin" in nodes[node_idx]:
+            first_bone = reader.skin(nodes[node_idx]["skin"])
+        elif reader:
+            own_bone, matrix, normal_matrix = reader.part(node_idx), None, None
         if include_skinning and mesh_idx in mesh_to_skin and bones is None:
             bones = _extract_skeleton(gltf, mesh_to_skin[mesh_idx])
             if resonite_coordinate_fix:
@@ -511,61 +566,17 @@ def gltf_to_mesh_json(
                 primitives_skipped += 1
                 continue
 
-            positions = _decode_accessor(gltf, attributes["POSITION"], glb_bin, base_dir, buffer_cache)
-            normals = (
-                _decode_accessor(gltf, attributes["NORMAL"], glb_bin, base_dir, buffer_cache)
-                if "NORMAL" in attributes
-                else None
-            )
-            uvs = (
-                _decode_accessor(gltf, attributes["TEXCOORD_0"], glb_bin, base_dir, buffer_cache)
-                if "TEXCOORD_0" in attributes
-                else None
-            )
+            positions = decode(attributes["POSITION"])
+            normals = decode(attributes["NORMAL"]) if "NORMAL" in attributes else None
+            uvs = decode(attributes["TEXCOORD_0"]) if "TEXCOORD_0" in attributes else None
             joints = weights = None
-            if include_skinning and "JOINTS_0" in attributes and "WEIGHTS_0" in attributes:
-                joints = _decode_accessor_int(gltf, attributes["JOINTS_0"], glb_bin, base_dir, buffer_cache)
-                weights = _decode_accessor(gltf, attributes["WEIGHTS_0"], glb_bin, base_dir, buffer_cache)
-
-            for i, pos in enumerate(positions):
-                z = -pos[2] if resonite_coordinate_fix else pos[2]
-                vertex: dict[str, Any] = {"position": {"x": pos[0], "y": pos[1], "z": z}}
-                if normals is not None:
-                    n = normals[i]
-                    nz = -n[2] if resonite_coordinate_fix else n[2]
-                    vertex["normal"] = {"x": n[0], "y": n[1], "z": nz}
-                if uvs is not None:
-                    uv = uvs[i]
-                    # LIVE-VERIFIED 2026-09-18: MeshX-style per-channel key.
-                    # The old "uvs" LIST shape is rejected by importMeshJSON
-                    # ("UV channel 0 is already configured with 0 dimensions");
-                    # uv0 with the "2D" discriminator + "uv" field imports and
-                    # renders textured correctly (21-material VRM avatar).
-                    vertex["uv0"] = {"$type": "2D", "uv": {"x": uv[0], "y": uv[1]}}
-                if joints is not None:
-                    # CONFIRMED via reflection and a successful live test
-                    # 2026-07-19: BoneWeight.cs is exactly
-                    # {"boneIndex": int, "weight": float} - matches what
-                    # was already here.
-                    vertex["boneWeights"] = [
-                        {"boneIndex": joints[i][k], "weight": weights[i][k]}
-                        for k in range(len(joints[i]))
-                        if weights[i][k] > 0.0
-                    ]
-                all_vertices.append(vertex)
-
-            if include_skinning:
-                targets_this_prim = _decode_morph_targets(gltf, primitive, glb_bin, base_dir, buffer_cache)
-                if resonite_coordinate_fix:
-                    for bs in targets_this_prim:
-                        for frame in bs["frames"]:
-                            for d in frame["positionDeltas"]:
-                                d["z"] = -d["z"]
-                all_blendshapes.extend(targets_this_prim)
+            if (include_skinning or first_bone is not None) and "JOINTS_0" in attributes and "WEIGHTS_0" in attributes:
+                joints = decode(attributes["JOINTS_0"], _decode_accessor_int)
+                weights = decode(attributes["WEIGHTS_0"])
 
             indices_accessor = primitive.get("indices")
             if indices_accessor is not None:
-                indices = _decode_accessor(gltf, indices_accessor, glb_bin, base_dir, buffer_cache)
+                indices = decode(indices_accessor)
                 flat_indices = [int(v[0]) for v in indices]
             else:
                 # No index buffer: positions are already in triangle order.
@@ -577,13 +588,62 @@ def gltf_to_mesh_json(
                     f"{len(flat_indices)} indices, not a multiple of 3"
                 )
 
+            # Only points some triangle uses are kept: in shared accessors most belong to other parts.
+            used = range(len(positions)) if include_skinning else sorted(set(flat_indices))
+            if used and used[-1] >= len(positions):
+                raise GltfConversionError(f"{path.name}: mesh {mesh_idx} primitive {prim_idx} points past its vertices")
+            flat_indices = [*map({old: new for new, old in enumerate(used)}.__getitem__, flat_indices)]
+
+            for i in used:
+                pos = positions[i]
+                if matrix is not None:
+                    pos = [sum(row[k] * pos[k] for k in range(3)) + row[3] for row in matrix[:3]]
+                z = -pos[2] if resonite_coordinate_fix else pos[2]
+                vertex: dict[str, Any] = {"position": {"x": pos[0], "y": pos[1], "z": z}}
+                if normals is not None:
+                    n = normals[i]
+                    if normal_matrix is not None:
+                        n = [sum(row[k] * n[k] for k in range(3)) for row in normal_matrix]
+                        length = math.hypot(*n) or 1.0
+                        n = [v / length for v in n]
+                    nz = -n[2] if resonite_coordinate_fix else n[2]
+                    vertex["normal"] = {"x": n[0], "y": n[1], "z": nz}
+                if uvs is not None:
+                    uv = uvs[i]
+                    vertex["uv0"] = {"$type": "2D", "uv": {"x": uv[0], "y": 1.0 - uv[1]}}
+                if joints is not None:
+                    # CONFIRMED via reflection and a successful live test
+                    # 2026-07-19: BoneWeight.cs is exactly
+                    # {"boneIndex": int, "weight": float} - matches what
+                    # was already here.
+                    vertex["boneWeights"] = [
+                        {"boneIndex": joints[i][k] + (first_bone or 0), "weight": weights[i][k]}
+                        for k in range(len(joints[i]))
+                        if weights[i][k] > 0.0
+                    ]
+                elif own_bone is not None:
+                    vertex["boneWeights"] = [{"boneIndex": own_bone, "weight": 1.0}]
+                all_vertices.append(vertex)
+
+            if include_skinning:
+                targets_this_prim = _decode_morph_targets(gltf, primitive, glb_bin, base_dir, buffer_cache)
+                if resonite_coordinate_fix:
+                    for bs in targets_this_prim:
+                        for frame in bs["frames"]:
+                            for d in frame["positionDeltas"]:
+                                d["z"] = -d["z"]
+                all_blendshapes.extend(targets_this_prim)
+
+            triangles = triangles_by_material.setdefault(primitive.get("material"), [])
             for tri_start in range(0, len(flat_indices), 3):
                 v0 = flat_indices[tri_start] + vertex_offset
                 v1 = flat_indices[tri_start + 1] + vertex_offset
                 v2 = flat_indices[tri_start + 2] + vertex_offset
                 if resonite_coordinate_fix:
                     v1, v2 = v2, v1  # reverse winding to match the Z-negation above
-                all_triangles.append(
+                if mirrors:
+                    v1, v2 = v2, v1
+                triangles.append(
                     {
                         "vertex0Index": v0,
                         "vertex1Index": v1,
@@ -591,7 +651,7 @@ def gltf_to_mesh_json(
                     }
                 )
 
-            vertex_offset += len(positions)
+            vertex_offset += len(used)
             primitives_converted += 1
 
     if primitives_converted == 0:
@@ -605,13 +665,31 @@ def gltf_to_mesh_json(
         primitives_converted,
         primitives_skipped,
         len(all_vertices),
-        len(all_triangles),
+        sum(map(len, triangles_by_material.values())),
     )
+
+    def buffer_view(index: int) -> bytes:
+        view = gltf["bufferViews"][index]
+        start = view.get("byteOffset", 0)
+        if view["buffer"] not in buffer_cache:
+            buffer_cache[view["buffer"]] = _resolve_buffer(gltf, view["buffer"], glb_bin, base_dir)
+        return buffer_cache[view["buffer"]][start : start + view["byteLength"]]
+
+    materials, images, warnings = read_materials(gltf, list(triangles_by_material), base_dir, buffer_view)
+    if primitives_skipped:
+        warnings.append(f"{primitives_skipped} part(s) without triangles left out.")
+    if any("COLOR_0" in p.get("attributes", {}) for m in meshes for p in m.get("primitives", [])):
+        warnings.append("Colours painted on the points (vertex colours) are not used.")
 
     result: dict[str, Any] = {
         "vertices": all_vertices,
-        "submeshes": [{"$type": "triangles", "triangles": all_triangles}],
+        "submeshes": [{"$type": "triangles", "triangles": t} for t in triangles_by_material.values()],
+        "materials": materials,
+        "images": images,
+        "warnings": warnings,
     }
+    if reader:
+        result["rig"] = reader.result()
     if bones:
         result["bones"] = bones
     if all_blendshapes:
@@ -647,7 +725,8 @@ def _main() -> int:
 
     if len(sys.argv) >= 3:
         out_path = Path(sys.argv[2])
-        out_path.write_text(json.dumps(result), encoding="utf-8")
+        shape = {k: v for k, v in result.items() if k != "images"}  # pictures are raw bytes
+        out_path.write_text(json.dumps(shape), encoding="utf-8")
         print(f"Wrote mesh-JSON to {out_path} ({out_path.stat().st_size:,} bytes)")
 
     return 0

@@ -63,6 +63,8 @@ from typing import Any
 import websockets
 from websockets.exceptions import ConnectionClosed
 
+from .utils.raw_mesh import pack_mesh
+
 logger = logging.getLogger(__name__)
 
 PROTOCOL_TARGET = "0.13.1"
@@ -490,6 +492,7 @@ class ResoniteLinkClient:
         self._listen_task: asyncio.Task[None] | None = None
         self._pending: dict[str, asyncio.Future[dict[str, Any]]] = {}
         self._callbacks: dict[str, Callable[[dict[str, Any]], Any]] = {}
+        self._send_lock = asyncio.Lock()
         # sessionData response (resoniteVersion, resoniteLinkVersion, uniqueSessionId)
         self.session_info: dict[str, Any] = {}
 
@@ -536,8 +539,11 @@ class ResoniteLinkClient:
 
     # -- Low-level send / receive ----------------------------------------------
 
-    async def _send(self, payload: dict[str, Any]) -> dict[str, Any]:
+    async def _send(self, payload: dict[str, Any], binary: bytes | None = None) -> dict[str, Any]:
         """Send a message and await the response correlated by messageId.
+
+        binary: payload of a binary message; Resonite expects it directly after
+        the message, so nothing else may be sent in between.
 
         Raises ResoniteLinkError on failed responses (success=false) or timeout.
         Legacy note: payloads using the pre-2026-07 fictional {"type": ..., "id": ...}
@@ -563,7 +569,10 @@ class ResoniteLinkClient:
         self._pending[msg_id] = fut
 
         try:
-            await self.ws.send(json.dumps(payload))
+            async with self._send_lock:
+                await self.ws.send(json.dumps(payload))
+                if binary is not None:
+                    await self.ws.send(binary)
             response = await asyncio.wait_for(fut, timeout=self.RESPONSE_TIMEOUT)
         except TimeoutError:
             raise ResoniteLinkError(
@@ -821,15 +830,12 @@ class ResoniteLinkClient:
 
         Live-verified 2026-07-18 (hand-built unit cube, 8 vertices / 12
         triangles). Recommended only for smaller meshes per upstream docs
-        (ImportMeshJSON.cs) - for large meshes, ImportMeshRawData is more
-        efficient but requires a binary WebSocket payload the client does not
-        yet send; see import_mesh_raw().
+        (ImportMeshJSON.cs). This route LOSES texture coordinates: use
+        import_mesh_raw() unless you need bones or blendshapes.
 
         vertices: list of {"position": {"x","y","z"}}, each optionally also
-            carrying "normal"/"tangent"/"color"/"boneWeights", plus UVs as a
-            MeshX-style per-channel key: "uv0" = {"$type": "2D",
-            "uv": {"x","y"}} (live-verified 2026-09-18; the old "uvs" LIST
-            shape is rejected by the importer).
+            carrying "normal"/"tangent"/"color"/"boneWeights". Resonite
+            ignores "uv0" here and fails on upstream's "uvs" list.
         submeshes: list of {"$type": "triangles"|"points"|"trianglesFlat",
             "triangles": [{"vertex0Index","vertex1Index","vertex2Index"}, ...]}
             (or "points": [...] for the points variant).
@@ -860,29 +866,28 @@ class ResoniteLinkClient:
             raise ResoniteLinkError(f"importMeshJSON succeeded but no assetURL in response: {resp}")
         return str(asset_url)
 
-    async def import_mesh_raw(self, *args: Any, **kwargs: Any) -> str:
-        """NOT IMPLEMENTED: ImportMeshRawData needs a binary payload frame.
+    async def import_mesh_raw(
+        self,
+        vertices: list[dict[str, Any]],
+        submeshes: list[dict[str, Any]],
+        bones: list[dict[str, Any]] | None = None,
+    ) -> str:
+        """Import a mesh over the binary route, which keeps texture coordinates.
 
-        Per upstream (ImportMeshRawData.cs / BinaryPayloadMessage.cs), this
-        message type carries its vertex/normal/tangent/color/UV/bone-weight
-        buffers as a SEPARATE binary WebSocket frame sent immediately after
-        the JSON metadata frame, with buffer offsets computed the same way
-        FrooxEngine computes them server-side. This client's _send() only
-        ever sends JSON text frames; adding binary-frame support plus a
-        Python buffer packer (struct/numpy, mirroring ComputeBufferOffsets)
-        is real work that has not been done or tested. Do not fake it.
-
-        Use import_mesh_json() instead (verified, JSON-only, works fine for
-        the mesh sizes this project needs so far). Revisit this only if a
-        generated-home mesh is large enough that JSON overhead actually
-        matters (unlikely before Phase 2's decimation budget of ~150k tris
-        is hit repeatedly).
+        Same vertices, submeshes and bones as import_mesh_json(), without
+        blendshapes. Bones need INVERSE bind matrices. Live-verified 2027-01-01 (a
+        textured glTF quad and a rigged VRM: upright, not
+        mirrored). Returns the imported asset's URL.
         """
-        raise ResoniteLinkError(
-            "import_mesh_raw is not implemented: ImportMeshRawData requires a "
-            "binary WebSocket payload frame (see ImportMeshRawData.cs upstream) "
-            "that this client does not send. Use import_mesh_json() instead."
-        )
+        try:
+            header, binary = pack_mesh(vertices, submeshes, bones)
+        except ValueError as exc:
+            raise ResoniteLinkError(f"Cannot import this mesh: {exc}") from exc
+        resp = await self._send({"$type": "importMeshRawData", **header}, binary)
+        asset_url = resp.get("assetURL")
+        if not asset_url:
+            raise ResoniteLinkError(f"importMeshRawData succeeded but no assetURL in response: {resp}")
+        return str(asset_url)
 
     async def import_texture_file(self, file_path: str) -> str:
         """Import a texture asset from a file path on the RESONITE HOST machine
@@ -914,7 +919,7 @@ class ResoniteLinkClient:
         scripts (phase0_mesh_test.py + phase0_mesh_render.py +
         phase0_material.py, 2026-07-18) - every step below is individually
         live-verified; this is a straight composition, not new behaviour:
-          1. importMeshJSON -> assetURL
+          1. importMeshRawData -> assetURL (keeps texture coordinates)
           2. addSlot at `position`, named `name`
           3. StaticMesh(URL: Uri = assetURL) on that slot
           4. MeshRenderer(Mesh: reference = static mesh component)
@@ -927,7 +932,7 @@ class ResoniteLinkClient:
         Returns {"slot_id", "asset_url", "static_mesh_id", "renderer_id"}
         plus "material_id" if `color` was given.
         """
-        asset_url = await self.import_mesh_json(vertices, submeshes)
+        asset_url = await self.import_mesh_raw(vertices, submeshes)
         slot_id = await self.add_slot(name=name, position=position)
         static_mesh_id = await self.add_component(
             slot_id, "[FrooxEngine]FrooxEngine.StaticMesh", {"URL": rl_value("Uri", asset_url)}

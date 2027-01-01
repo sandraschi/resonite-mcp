@@ -386,30 +386,40 @@ async def resonite_link_import_mesh_json(
     bones: list[dict[str, Any]] | None = None,
     blendshapes: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Import a mesh asset from JSON vertex/submesh data (importMeshJSON).
+    """Import a mesh asset from JSON vertex/submesh data.
 
-    Live-verified 2026-07-18. Returns an asset URL, not an entity ID - wire
+    Sent over ResoniteLink's binary route, which keeps texture coordinates.
+    With blendshapes it uses importMeshJSON instead, and Resonite then
+    drops texture coordinates (the result carries a "warning").
+
+    Returns an asset URL, not an entity ID - wire
     it into a StaticMesh component's URL member (type "Uri") to render it,
     or use resonite_link_spawn_mesh to do the whole chain in one call.
 
     vertices: [{"position": {"x","y","z"}}, ...] (each may also carry
-        "normal"/"tangent"/"color"/"boneWeights", plus UVs as "uv0" =
-        {"$type": "2D", "uv": {"x","y"}} -- live-verified 2026-09-18; the old
-        "uvs" list shape is rejected).
+        "normal"/"tangent"/"color"/"boneWeights", plus texture coordinates as
+        "uv0" = {"$type": "2D", "uv": {"x","y"}}, y counted from the bottom).
     submeshes: [{"$type": "triangles", "triangles": [{"vertex0Index",
         "vertex1Index","vertex2Index"}, ...]}] (or "points"/"trianglesFlat").
-    bones/blendshapes: optional, for skinned meshes - schema supports it but
+    bones: optional, for skinned meshes: [{"name", "bindPose": {"m00".."m33"}}] with INVERSE
+        bind matrices. To bring in a whole rigged file, use resonite_link_depot_spawn.
+    blendshapes: optional - schema supports it but
         NOT live-tested yet (avatar-import spike is future work).
 
     ## Return Format
-    {"status": str, "asset_url": str} or {"status": "error", "message": str}
+    {"status": str, "asset_url": str, "warning": str (only if data was dropped)} or {"status": "error", "message": str}
     """
     client = await get_client()
     if not client.running:
         return {"status": "error", "message": "ResoniteLink not connected."}
     try:
+        if not blendshapes:
+            return {"status": "success", "asset_url": await client.import_mesh_raw(vertices, submeshes, bones)}
         asset_url = await client.import_mesh_json(vertices, submeshes, bones=bones, blendshapes=blendshapes)
-        return {"status": "success", "asset_url": asset_url}
+        result = {"status": "success", "asset_url": asset_url}
+        if any("uv0" in v or "uvs" in v for v in vertices):
+            result["warning"] = "Resonite drops texture coordinates from meshes with blendshapes."
+        return result
     except Exception as e:
         return {"status": "error", "message": str(e)}
 
@@ -453,7 +463,7 @@ async def resonite_link_spawn_mesh(
     """Import a JSON mesh and wire the full render chain in one call.
 
     Convenience wrapper live-verified 2026-07-18 (as three separate manual
-    steps that night; now one call): importMeshJSON -> addSlot -> StaticMesh
+    steps that night; now one call): importMeshRawData -> addSlot -> StaticMesh
     -> MeshRenderer -> (if color given) PBS_Metallic wired into Materials.
 
     color_r/g/b: pass all three (0-1 floats) to also paint the mesh, e.g.

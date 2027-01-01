@@ -29,8 +29,9 @@ class FakeWS:
     def __init__(self):
         self.sent: list[dict] = []
 
-    async def send(self, raw: str):
-        self.sent.append(json.loads(raw))
+    async def send(self, raw: str | bytes):
+        if isinstance(raw, str):  # binary payloads are covered in test_raw_mesh.py
+            self.sent.append(json.loads(raw))
 
     async def close(self):
         pass
@@ -367,11 +368,6 @@ async def test_import_mesh_json_raises_without_asset_url(client):
         await task
 
 
-async def test_import_mesh_raw_not_implemented(client):
-    with pytest.raises(ResoniteLinkError, match="binary"):
-        await client.import_mesh_raw()
-
-
 async def test_import_texture_file_shape(client):
     result, sent = await roundtrip(
         client,
@@ -393,13 +389,13 @@ async def test_spawn_mesh_without_color_wires_static_mesh_and_renderer(client):
         client,
         client.spawn_mesh(vertices, submeshes, position={"x": 0, "y": 1.5, "z": 2}, name="phase0-cube"),
         [
-            {"$type": "assetData", "assetURL": "local://cube/asset.meshx"},  # importMeshJSON
+            {"$type": "assetData", "assetURL": "local://cube/asset.meshx"},  # importMeshRawData
             {"$type": "newEntityId", "entityId": "Reso_SLOT"},  # addSlot
             {"$type": "newEntityId", "entityId": "Reso_SM"},  # addComponent StaticMesh
             {"$type": "newEntityId", "entityId": "Reso_MR"},  # addComponent MeshRenderer
         ],
     )
-    assert sent[0]["$type"] == "importMeshJSON"
+    assert sent[0]["$type"] == "importMeshRawData"
     assert sent[1]["$type"] == "addSlot"
     assert sent[1]["data"]["name"] == {"$type": "string", "value": "phase0-cube"}
     assert sent[2]["$type"] == "addComponent"
@@ -422,7 +418,7 @@ async def test_spawn_mesh_with_color_wires_material(client):
         client,
         client.spawn_mesh([], [], color=orange),
         [
-            {"$type": "assetData", "assetURL": "local://c.meshx"},  # importMeshJSON
+            {"$type": "assetData", "assetURL": "local://c.meshx"},  # importMeshRawData
             {"$type": "newEntityId", "entityId": "Reso_SLOT"},  # addSlot
             {"$type": "newEntityId", "entityId": "Reso_SM"},  # addComponent StaticMesh
             {"$type": "newEntityId", "entityId": "Reso_MR"},  # addComponent MeshRenderer
