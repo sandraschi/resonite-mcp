@@ -23,10 +23,13 @@ Not published.
 | 3 | "Resonite connected" without Resonite | any process with "resonite" in its name counted, also our own exe; now the exact name |
 | 4 | only 8 pages found | the web view's context menu was open and swallowed the scrolling; menu is off in the app now |
 | 5 | passed, 13 of 13 | 32 pages opened; first start 19 s; installer SHA-256 `11fff2fdb87ca2f6a86a04c5f26bcf6340b630ea890a4e37e67267d4a8fd2e0d`, built from 1753f14 |
+| 6 | passed, 13 of 13 | after the cloud login and App Hub fixes; 31 pages opened (App Hub is hidden without a fleet registry); first start 13 s; installer SHA-256 `ec153e512b9943b6f4fd37dfa84d4ea278758797a9cd6679809c9e0086a66a55`, built from 94282a1. **This is the 1.3.0 installer.** |
 
 One build stopped at the stdio test because the PC was busy (the probe gives up after 90 s); it gets a second try now.
 
 ### Not covered
+- The cloud login with a real account.
+- Known and kept in 1.3.0: the Help page links to a private repo and says the cloud login is stored for 30 days.
 - The update from an older installer: there is none, 1.2.0 had only the Claude Desktop bundle.
 - Guide search (LanceDB, sentence-transformers) is not in the installer.
 - Anything that needs Resonite: the sandbox has none.
