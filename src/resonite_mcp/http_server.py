@@ -2194,9 +2194,9 @@ async def detect_resonite_platform() -> dict:
     try:
         import psutil
 
-        for proc in psutil.process_iter(["name", "exe"]):
-            name = (proc.info.get("name") or "").lower()
-            if "resonite" in name:
+        for proc in psutil.process_iter(["pid", "name", "exe"]):
+            # Exact name: the installed app's own programs have "resonite" in their names too.
+            if (proc.info.get("name") or "").lower() == "resonite.exe":
                 result["running"] = True
                 for inst in result["installations"]:
                     exe = (proc.info.get("exe") or "").lower()
