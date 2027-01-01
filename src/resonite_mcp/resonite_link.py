@@ -516,7 +516,7 @@ class ResoniteLinkClient:
                 logger.warning("Connected, but requestSessionData failed: %s", exc)
             return True
         except Exception as exc:
-            logger.error("ResoniteLink connection failed: %s", exc)
+            logger.warning("ResoniteLink connection failed: %s", exc)
             self.running = False
             return False
 

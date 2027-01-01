@@ -2,7 +2,9 @@
 # ruff: noqa: S310  (urlopen is only used for loopback health/diagnostics URLs built from config)
 """CUA smoke test for NSIS-installed fleet apps (pywinauto-mcp canary).
 
-CUA_SMOKE_VERSION = 30  (v30: only `bridge_ok_text` proves the bridge, no
+CUA_SMOKE_VERSION = 31  (v31: a missing picture or a blank page fails the
+Screenshot phase, a screen capture that hangs fails its phase after 30 s, and the
+display stays awake during a run) (v30: only `bridge_ok_text` proves the bridge, no
 longer any "connected" on the page; screenshots are read at double size)
 (v29: page names are looked for right of the real
 sidebar edge, which no longer cuts off the titles) (v28: a sidebar that cannot be scrolled fails the nav
@@ -82,7 +84,7 @@ def load_config(path: str | None = None) -> dict:
     return {k: _expand(v) for k, v in cfg.items()}
 
 
-CUA_SMOKE_VERSION = 30  # bump when template changes; see docstring
+CUA_SMOKE_VERSION = 31  # bump when template changes; see docstring
 
 
 def _check_version():
@@ -189,6 +191,10 @@ def take_screen(wait_seconds: int):
             log(f"Waiting for the screen: {_screen_holder()} is using it ({int(waited)} of {wait_seconds} s)")
             next_note = waited + 60
     _STARTED = time.time()  # the wait does not belong to this run
+    # keep the PC and the display awake until this process ends
+    k.SetThreadExecutionState.argtypes = [wintypes.DWORD]
+    if not k.SetThreadExecutionState(0x80000003):
+        log("WARNING: cannot keep the display awake")
     try:
         with open(_HOLDER_FILE, "w", encoding="utf-8") as f:
             f.write(f"{PRODUCT_NAME} (process {os.getpid()}, since {time.strftime('%H:%M')})")
@@ -445,21 +451,60 @@ def cua_find_window(title_re: str = "", retry_seconds: int = 10) -> dict | None:
         time.sleep(1)
 
 
+CAPTURE_TIMEOUT = 30  # seconds; a capture normally takes about one
+_GRAB = (
+    "import sys; from PIL import ImageGrab; "
+    "ImageGrab.grab(tuple(map(int, sys.argv[2:])), all_screens=True).save(sys.argv[1])"
+)
+
+
 def cua_screenshot(window_handle: int = 0, output_path: str = "") -> str | None:
-    """Take a screenshot. Returns path or None."""
+    """Take a screenshot. Returns path or None; a capture that hangs fails the phase.
+
+    The capture runs in its own process, because a Windows capture call that hangs cannot be
+    stopped from within (mujoco-mcp, 2026-12-28: 15 minutes, holding the screen lock)."""
+    if os.path.exists(output_path):
+        os.remove(output_path)  # never judge a picture of an earlier run
     try:
-        import pywinauto
+        import ctypes
+        from ctypes import wintypes
 
         handles = _tauri_windows(WINDOW_TITLE_RE)
-        if handles:
-            app = pywinauto.Application(backend="uia").connect(handle=handles[0])
-            win = app.window(handle=handles[0])
-            capture = win.capture_as_image()
-            capture.save(output_path)
-            return output_path
+        if not handles:
+            return None
+        r = wintypes.RECT()
+        ctypes.windll.user32.GetWindowRect(handles[0], ctypes.byref(r))
+        box = [str(edge) for edge in (r.left, r.top, r.right, r.bottom)]
+        child = subprocess.Popen(
+            [sys.executable, "-c", _GRAB, output_path, *box],
+            stderr=subprocess.PIPE,
+            text=True,
+            creationflags=subprocess.CREATE_NO_WINDOW,
+        )
+        try:
+            errors = child.communicate(timeout=CAPTURE_TIMEOUT)[1]
+        except subprocess.TimeoutExpired:
+            child.kill()  # not waited for: it may be stuck inside Windows
+            phase_fail(f"the Windows screen capture did not answer within {CAPTURE_TIMEOUT} s")
+        if child.returncode:
+            log(f"screenshot failed: {(errors.strip().splitlines() or ['no reason given'])[-1]}")
+            return None
+        return output_path
+    except PhaseFailed:
+        raise
     except Exception as e:
         log(f"screenshot failed: {type(e).__name__}: {e}")
         return None
+
+
+def _is_blank(image_path: str) -> bool:
+    """True if the page area shows one single colour; the title bar and the frame do not count."""
+    from PIL import Image
+
+    with Image.open(image_path) as im:
+        w, h = im.size
+        page = im.convert("RGB").crop((w // 20, h // 10, w * 19 // 20, h * 19 // 20))
+    return all(high - low <= 8 for low, high in page.getextrema())
 
 
 def _show_automation_warning():
@@ -832,16 +877,27 @@ def _close_first_run(handle: int):
 
 
 def take_screenshot(output_dir: str):
+    """Save a picture of the app; fail when there is none or the page stays blank."""
+    if not cua_available():
+        log("CUA client unavailable -- screenshot skipped")
+        return
     os.makedirs(output_dir, exist_ok=True)
-    win = cua_find_window(WINDOW_TITLE_RE, retry_seconds=2)
-    if win:
-        _foreground_and_maximize(win.get("handle", 0))
     path = os.path.join(output_dir, f"cua-smoke-{int(time.time())}.png")
-    result = cua_screenshot(0, path)
-    if result and os.path.exists(result):
-        log(f"Screenshot saved: {result} ({os.path.getsize(result)} bytes)")
-    else:
-        log("Screenshot not available (CUA client needed)")
+    problem = ""
+    for attempt in range(6):  # the page needs a moment after the start
+        if attempt:
+            time.sleep(5)
+        win = cua_find_window(WINDOW_TITLE_RE, retry_seconds=2)
+        if win:
+            _foreground_and_maximize(win.get("handle", 0))
+        if not cua_screenshot(0, path):
+            problem = "no picture of the app could be taken"
+        elif _is_blank(path):
+            problem = f"the page is blank, see {path}"
+        else:
+            log(f"Screenshot saved: {path} ({os.path.getsize(path)} bytes, attempt {attempt + 1})")
+            return
+    phase_fail(problem)
 
 
 # ── Phase 6: Feature-route smoke ─────────────────────────────────────
