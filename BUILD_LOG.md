@@ -3,7 +3,7 @@
 ## 2027-01-01 - 1.3.0, first Windows installer that passed the clean-PC test
 
 Built with `native/build.ps1`, tested with `mcp-central-docs/scripts/sandbox/test-installer.ps1` (Windows Sandbox).
-Not published.
+Published on 2027-01-01 as v1.3.0.
 
 ### Found before the first build (audit against TAURI_PRODUCTION_PITFALLS)
 - The packaged server started with uvicorn's reloader, which cannot run inside an exe.
