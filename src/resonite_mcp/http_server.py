@@ -14,7 +14,6 @@ import shutil
 import subprocess
 import subprocess as _subprocess
 import tempfile
-import time
 from pathlib import Path
 from typing import Any
 
@@ -1767,7 +1766,6 @@ VRM_DIR = Path.home() / ".avatarmcp" / "models"
 # avatars/ symlinks/mirrors ~/.avatarmcp/models/ for convenience.
 ASSET_ROOT = Path.home() / "Documents" / "ResoniteAssets"
 
-_3D_EXTS = {".vrm", ".fbx", ".obj", ".glb", ".gltf", ".blend", ".dae", ".3ds", ".ply", ".splat"}
 
 ASSET_CATEGORIES = {
     "avatars": VRM_DIR,  # ~/.avatarmcp/models/
@@ -1775,6 +1773,7 @@ ASSET_CATEGORIES = {
     "furniture": ASSET_ROOT / "furniture",
     "architecture": ASSET_ROOT / "architecture",
     "misc": ASSET_ROOT / "misc",
+    "splats": Path(os.environ.get("RESONITE_SPLATS_DIR") or ASSET_ROOT / "splats"),
 }
 
 
@@ -1795,6 +1794,28 @@ async def world_write_field(req: RLWorldWriteFieldRequest):
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+async def _spawn_and_record(path: Path, name: str, target_slot: str, position: dict[str, float], **options: Any):
+    """Spawn a model or splat file and note it for the Spawned page. Errors become HTTP answers."""
+    from .model_import import ImportFileError, spawn_file
+    from .spawn_registry import record as record_spawn
+
+    client = _get_rl_client()
+    if not client.connected:
+        raise HTTPException(
+            status_code=503,
+            detail="Not connected to ResoniteLink. Call GET /rl/status?autoconnect=true first.",
+        )
+    parent = None if target_slot == "Root" else target_slot
+    try:
+        result = await spawn_file(client, path, position, name, parent_id=parent, **options)
+    except ImportFileError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Spawn failed: {exc}") from exc
+    record_spawn(result["kind"], name, slot_id=result["slot_id"], detail=path.name)
+    return {"status": "spawned", "slot": name, **result}
+
+
 @app.post("/rl/world/inject-file")
 async def inject_file(
     file: UploadFile = File(...),
@@ -1802,100 +1823,49 @@ async def inject_file(
     pos_x: float = Form(0.0),
     pos_y: float = Form(0.0),
     pos_z: float = Form(0.0),
+    scale: float = Form(1.0),
+    dance: bool = Form(False),
 ):
-    """Directly inject a file from the browser into the Resonite world."""
-    client = _get_rl_client()
-    if not client.connected:
-        raise HTTPException(status_code=503, detail="Not connected to ResoniteLink")
+    """Spawn a model or splat file sent by the browser. See spawn-model for what comes in.
 
-    # 1. Save to a temporary location
-    temp_dir = Path(tempfile.gettempdir()) / "resonite_mcp_inject"
-    temp_dir.mkdir(exist_ok=True)
-
-    # Use a unique name to avoid collisions
-    timestamp = int(time.time())
-    safe_filename = f"{timestamp}_{file.filename}"
-    temp_path = temp_dir / safe_filename
-
-    try:
-        with temp_path.open("wb") as buffer:
-            shutil.copyfileobj(file.file, buffer)
-
-        # 2. Generic model import is NOT supported by ResoniteLink (verified
-        # against protocol 0.13.1: only texture/mesh-JSON/audio imports exist).
-        # Fail honestly instead of sending a fictional message.
-        raise HTTPException(
-            status_code=501,
-            detail=(
-                "not_implemented: ResoniteLink (0.13.1) has no generic file import. "
-                "Model import must be done in-game; a future importMeshJSON "
-                "conversion pipeline may cover glTF/GLB."
-            ),
-        )
-    except HTTPException:
-        raise
-    except Exception as exc:
-        raise HTTPException(status_code=400, detail=f"File injection failed: {exc}") from exc
-    finally:
-        # Clean up the temporary file after import attempt
-        if temp_path.exists():
-            temp_path.unlink()
+    A .gltf arrives without the files beside it: use .glb, or spawn it from the library.
+    """
+    filename = Path(file.filename or "file").name  # the browser's name must not lead out of the folder
+    with tempfile.TemporaryDirectory(prefix="resonite-mcp-") as folder:
+        path = Path(folder) / filename
+        with path.open("wb") as buffer:
+            await asyncio.to_thread(shutil.copyfileobj, file.file, buffer)
+        position = {"x": pos_x, "y": pos_y, "z": pos_z}
+        return await _spawn_and_record(path, path.stem, target_slot, position, scale=scale, dance=dance)
 
 
 class SpawnModelRequest(BaseModel):
-    file_path: str  # absolute path to .glb/.vrm/.gltf on this host (same machine as Resonite)
+    file_path: str  # absolute path to .glb/.vrm/.gltf/.ply/.spz on this host (same machine as Resonite)
     slot_name: str = ""
+    target_slot: str = "Root"
     pos_x: float = 0.0
     pos_y: float = 0.0
     pos_z: float = 0.0
+    scale: float = 1.0
+    dance: bool = False
 
 
 @app.post("/rl/world/spawn-model")
-async def spawn_model(req: SpawnModelRequest):
-    """Convert a model file to mesh JSON and spawn it in the connected world.
+async def spawn_model_route(req: SpawnModelRequest):
+    """Spawn a model or Gaussian splat file in the connected world.
 
-    Same live-verified path as the depot spawner (gltf_to_mesh_json +
-    spawn_mesh: importMeshJSON -> addSlot -> StaticMesh -> MeshRenderer).
-    Requires a connected client: call GET /rl/status?autoconnect=true first.
+    Models bring their own materials, pictures and skeleton; `dance` makes a
+    human figure loop a dance. Same path as the depot spawner
+    (model_import.spawn_file). Requires a connected client: call
+    GET /rl/status?autoconnect=true first.
     """
-    from .utils.gltf_meshjson import GltfConversionError, gltf_to_mesh_json
-
-    fp = Path(req.file_path)
-    if fp.suffix.lower() not in (".glb", ".vrm", ".gltf"):
-        raise HTTPException(
-            status_code=400,
-            detail=f"Unsupported model {fp.suffix!r} (use .glb, .vrm, .gltf).",
-        )
-    if not fp.is_file():
+    path = Path(req.file_path)
+    if not path.is_file():
         raise HTTPException(status_code=404, detail=f"File not found: {req.file_path}")
-    client = _get_rl_client()
-    if not client.connected:
-        raise HTTPException(
-            status_code=503,
-            detail="Not connected to ResoniteLink. Call GET /rl/status?autoconnect=true first.",
-        )
-    try:
-        mesh = gltf_to_mesh_json(fp)
-    except GltfConversionError as exc:
-        raise HTTPException(status_code=400, detail=f"Could not convert {fp.name}: {exc}") from exc
-    try:
-        result = await client.spawn_mesh(
-            mesh["vertices"],
-            mesh["submeshes"],
-            position={"x": req.pos_x, "y": req.pos_y, "z": req.pos_z},
-            name=req.slot_name or fp.stem,
-        )
-    except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"Spawn failed: {exc}") from exc
-    from .spawn_registry import record as record_spawn
-
-    record_spawn(
-        "model",
-        req.slot_name or fp.stem,
-        slot_id=result.get("slot_id") if isinstance(result, dict) else None,
-        detail=fp.name,
+    position = {"x": req.pos_x, "y": req.pos_y, "z": req.pos_z}
+    return await _spawn_and_record(
+        path, req.slot_name or path.stem, req.target_slot, position, scale=req.scale, dance=req.dance
     )
-    return {"status": "spawned", "slot": req.slot_name or fp.stem, **result}
 
 
 @app.get("/rl/world/asset-files")
@@ -1909,20 +1879,23 @@ async def list_asset_files(category: str = "avatars"):
       furniture    → ~/Documents/ResoniteAssets/furniture/
       architecture → ~/Documents/ResoniteAssets/architecture/
       misc         → ~/Documents/ResoniteAssets/misc/
+      splats       → ~/Documents/ResoniteAssets/splats/, or RESONITE_SPLATS_DIR
 
-    Returns files matching 3D formats: .vrm .fbx .obj .glb .gltf .blend .dae .ply
+    Returns only files that spawn-model can spawn: .glb .gltf .vrm .ply .spz
     """
     if category not in ASSET_CATEGORIES:
         raise HTTPException(
             status_code=400,
             detail=f"Unknown category '{category}'. Valid: {list(ASSET_CATEGORIES)}",
         )
+    from .model_import import MODEL_EXTENSIONS, SPLAT_EXTENSIONS
+
     scan_dir = ASSET_CATEGORIES[category]
     scan_dir.mkdir(parents=True, exist_ok=True)
 
     files = []
     for f in sorted(scan_dir.rglob("*")):
-        if f.suffix.lower() in _3D_EXTS and f.is_file():
+        if f.suffix.lower() in MODEL_EXTENSIONS | SPLAT_EXTENSIONS and f.is_file():
             try:
                 rel = str(f.relative_to(scan_dir))
             except ValueError:
@@ -1947,12 +1920,6 @@ async def list_asset_files(category: str = "avatars"):
     }
 
 
-class VRMImportRequest(BaseModel):
-    file_path: str  # absolute path to .vrm on the Resonite host machine
-    target_slot: str = "Root"  # slot to parent the avatar under
-    position: dict[str, float] = {"x": 0.0, "y": 0.0, "z": 0.0}
-
-
 @app.get("/rl/world/vrm-files")
 async def list_vrm_files():
     """
@@ -1973,37 +1940,6 @@ async def list_vrm_files():
             }
         )
     return {"vrm_dir": str(VRM_DIR), "files": vrm_files}
-
-
-@app.post("/rl/world/import-vrm")
-async def import_vrm(req: VRMImportRequest):
-    """
-    Inject a VRM avatar into the connected world.
-
-    NOT IMPLEMENTED: ResoniteLink (protocol 0.13.1) has no generic model/file
-    import. This endpoint validates the file, then returns 501 honestly.
-    """
-    client = _get_rl_client()
-    if not client.connected:
-        raise HTTPException(status_code=503, detail="Not connected to ResoniteLink")
-
-    # Verify file exists on this machine (same as Resonite host in local dev)
-    vrm_path = Path(req.file_path)
-    if not vrm_path.exists():
-        raise HTTPException(status_code=404, detail=f"VRM file not found: {req.file_path}")
-    if vrm_path.suffix.lower() != ".vrm":
-        raise HTTPException(status_code=400, detail="File must be a .vrm file")
-
-    # ResoniteLink (0.13.1) has no generic file import - VRM injection over the
-    # link is not possible. Fail honestly (Implementation Honesty standard).
-    raise HTTPException(
-        status_code=501,
-        detail=(
-            "not_implemented: ResoniteLink (0.13.1) cannot import VRM/model files "
-            f"('{vrm_path.name}' validated OK). Import in-game, or track upstream "
-            "for model-import support."
-        ),
-    )
 
 
 # ---------------------------------------------------------------------------
