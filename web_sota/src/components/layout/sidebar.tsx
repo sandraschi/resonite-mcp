@@ -21,6 +21,7 @@ import {
 	MessageCircle,
 	Navigation,
 	Package,
+	PackageOpen,
 	Radio,
 	Rocket,
 	Rss,
@@ -51,6 +52,12 @@ const navItems = [
 	{ href: "/status", label: "Status", icon: Activity, section: "main" },
 	{ href: "/gallery", label: "Gallery", icon: Image, section: "main" },
 	{ href: "/worlds", label: "Worlds", icon: Compass, section: "world" },
+	{
+		href: "/essentials",
+		label: "Essentials",
+		icon: PackageOpen,
+		section: "world",
+	},
 	{ href: "/sessions", label: "Sessions", icon: Globe2, section: "world" },
 	{ href: "/world", label: "World", icon: TreePine, section: "world" },
 	{

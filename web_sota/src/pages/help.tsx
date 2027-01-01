@@ -342,6 +342,18 @@ export function Help() {
 										</li>
 										<li>
 											<span className="font-bold text-white">
+												Essentials Page:
+											</span>{" "}
+											Resonite's free library of avatars, furniture, tools and
+											gadgets, with search and pictures. Bring into Resonite
+											puts an item in front of you, in the world you are in. To
+											wear an avatar, open the context menu on it and choose
+											Equip Avatar. Line up stands several avatars around you;
+											it needs ResoniteLink, which only the host of a world can
+											turn on.
+										</li>
+										<li>
+											<span className="font-bold text-white">
 												Contacts Page:
 											</span>{" "}
 											Use the{" "}

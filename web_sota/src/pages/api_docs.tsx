@@ -22,6 +22,21 @@ const QUICK_REF: { method: string; path: string; what: string }[] = [
 	},
 	{
 		method: "GET",
+		path: "/api/essentials",
+		what: "Search the Resonite Essentials library",
+	},
+	{
+		method: "POST",
+		path: "/api/essentials/bring-in",
+		what: "Put an item in the world you are in",
+	},
+	{
+		method: "POST",
+		path: "/api/essentials/line-up",
+		what: "Bring in avatars and arrange them (ResoniteLink)",
+	},
+	{
+		method: "GET",
 		path: "/rl/status?autoconnect=true",
 		what: "Link status + auto-discover",
 	},

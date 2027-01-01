@@ -58,6 +58,23 @@ for the capability table and live-verification record).
 HTTP: `GET /api/worlds`, `GET /api/worlds/wonderful`, `POST /api/worlds/open`,
 `GET|POST|DELETE /api/worlds/favorites`, `GET|DELETE /api/worlds/history`.
 
+## Essentials (1 tool)
+`resonite_essentials(operation, link?, links?, query?, section?, folder?, sort?, picks_only?, port?, page?, page_size?)`
+- `search` -- names, folders, authors and descriptions in the public Resonite Essentials folder. Same query rules
+  as Worlds. `sort`: relevance, name, updated. The hand-picked avatars (`src/resonite_mcp/essentials_picks.json`)
+  come first. The server keeps the list in memory for a day (`catalog_as_of`). Links into other users' folders are
+  followed only inside Avatars; raw model files, licence texts and templates there are left out
+- `bring_in` -- puts the item in front of the user, **in whichever world they are in**. Resonite must be running.
+  Returns `sent_unconfirmed`
+- `line_up` -- brings in up to 12 avatars from `links` and stands them around the user. The world needs
+  ResoniteLink, which only its host can enable. `port` is needed only when several worlds have it on
+- `favorites`, `add_favorite`, `remove_favorite` -- stored in `data/essentials.json`
+
+Nothing outside Resonite can equip an avatar: open its context menu there and choose Equip Avatar.
+
+HTTP: `GET /api/essentials`, `POST /api/essentials/bring-in`, `POST|GET /api/essentials/line-up` (start, then poll),
+`GET|POST|DELETE /api/essentials/favorites`.
+
 ## Avatar Control (3 tools)
 All three return `sent_unconfirmed`: they need an `OSC_Receiver` you built in-world.
 - `resonite_avatar_load(avatar_path, slot?, parameters?)`

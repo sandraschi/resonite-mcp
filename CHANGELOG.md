@@ -16,6 +16,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   "Wonderful Worlds" list, Open and Join, favorites and history.
 - MCP tool `resonite_worlds` and `/api/worlds` routes for the same.
 - Join buttons on Sessions and Contacts.
+- Essentials page: search Resonite's free library (avatars, furniture, tools, gadgets) with sections, sorting,
+  paging and favorites; "Bring into Resonite" puts an item into the current world; "Line up" brings in up to 12
+  avatars and stands them around you over ResoniteLink. Twelve hand-picked avatars come first.
+- MCP tool `resonite_essentials` and `/api/essentials` routes for the same.
 
 ### Changed
 - OSC commands (world, avatar, ProtoFlux, inventory, session start) now return `sent_unconfirmed` instead of

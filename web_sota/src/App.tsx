@@ -15,6 +15,7 @@ import { Chat } from "@/pages/chat";
 import { Contacts } from "@/pages/contacts";
 import { Control } from "@/pages/control";
 import { Dashboard } from "@/pages/dashboard";
+import { EssentialsPage } from "@/pages/essentials";
 import { Gallery } from "@/pages/gallery";
 import { Help } from "@/pages/help";
 import { Inbox } from "@/pages/inbox";
@@ -58,6 +59,7 @@ function App() {
 						{/* No PresenceGate: these work without a running Resonite */}
 						<Route path="/sessions" element={<Sessions />} />
 						<Route path="/worlds" element={<Worlds />} />
+						<Route path="/essentials" element={<EssentialsPage />} />
 						<Route path="/scripting" element={<ScriptingPage />} />
 						<Route path="/marketplace" element={<MarketplacePage />} />
 						<Route path="/rest-api" element={<RestApiPage />} />
