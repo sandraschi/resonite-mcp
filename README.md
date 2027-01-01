@@ -119,7 +119,7 @@ For deep architectural details, setup advice, and API references, check out our 
 | :--- | :--- |
 | **[ARCHITECTURE.md](ARCHITECTURE.md)** | High-level system architecture, protocols, and port mappings |
 | **[INSTALL.md](INSTALL.md)** | Full installation paths and environment configurations |
-| **[docs/TOOLS.md](docs/TOOLS.md)** | List of the 87 Python tools and HTTP API endpoints |
+| **[docs/TOOLS.md](docs/TOOLS.md)** | List of the 88 Python tools and HTTP API endpoints |
 | **[docs/RESONITELINK_GUIDE.md](docs/RESONITELINK_GUIDE.md)** | Deep-dive into the ResoniteLink WebSocket protocol |
 | **[VR_WORLDS_COMPARISON.md](VR_WORLDS_COMPARISON.md)** | Detailed comparison between Resonite, VRChat, and Vircadia |
 | **[BUILD_AND_INHABIT_PIPELINE.md](BUILD_AND_INHABIT_PIPELINE.md)** | Automation stages from Blender/GIMP to live VR injection |
@@ -130,7 +130,7 @@ For deep architectural details, setup advice, and API references, check out our 
 ---
 
 ## 📈 Status & Roadmap
-* **Current Version**: `v1.2.0` (ResoniteLink Protocol 0.13.1).
+* **Current Version**: `v1.3.0` (ResoniteLink Protocol 0.13.1).
 * **Compliance**: Agent Lab Phases 1–6 complete. Slot CRUD over ResoniteLink is live-verified. OSC commands are send-only and unconfirmed.
 * **TODO -- nearby-object search**: overte-mcp has a spatial `find_nearby` query built on Overte's `Entities.findEntities`; ResoniteLink has no equivalent primitive, so this hasn't been ported. Building it would mean walking the scene graph (recursive `get_children`/`get_slot` from a root, filtering by distance client-side) instead of a single server-side spatial query -- a different, slower design, not a straight port. See `CHANGELOG.md` (2026-09-02 entries) for the rest of what *did* port cleanly from overte-mcp (animate, fixture spawner, model/texture depot + backup).
 * **License**: MIT Licensed. Made with care for the Resonite community.

@@ -1,6 +1,6 @@
 # Resonite MCP - User Guide and Tutorials
 
-Version 1.2.0. This guide is the companion to system.md. It walks through installing and
+Version 1.3.0. This guide is the companion to system.md. It walks through installing and
 configuring the server, then gives concrete step-by-step tutorials for the workflows people
 actually run: session control, avatar control, inventory, OSC, the cloud REST API,
 ResoniteLink world editing, ProtoFlux, vBots, and the cross-fleet asset pipeline. Each
@@ -367,8 +367,6 @@ the surface the web dashboard uses; the MCP tools are the programmatic equivalen
 - A "not_implemented" for a file import: that path is not supported by ResoniteLink 0.13.1.
   Use the OSC /worldlabs/import route or import_mesh_json / spawn_mesh for procedural
   meshes.
-- Version strings disagree (0.8.0 vs 1.2.0): the FastMCP name/health and Prefab cards carry
-  a stale 0.8.0. The package version 1.2.0 is authoritative.
 - Prometheus metrics missing: ensure RESONITE_MCP_METRICS_ENABLED is not set to 0/false.
 
 ## 21. FAQ
@@ -651,9 +649,6 @@ and friends. It is the correct choice whenever no client needs to be running.
 - The avatar-info HTTP fallback returns demo data, and the gallery falls back to Unsplash
   images. These are declared placeholders, not live telemetry. If a dashboard number looks
   suspicious, check whether it came from a declared fallback.
-- The FastMCP name, health, and Prefab cards carry a stale 0.8.0 version while the package is
-  1.2.0. Trust the package/HTTP version and flag the discrepancy rather than relying on one
-  string.
 - Some integration helpers send a legacy ResoniteLink payload shape that the real protocol
   rejects (it requires $type). When that surfaces, the call falls back to the OSC route
   rather than reporting a fake success; that fallback is intended behavior.

@@ -1,26 +1,23 @@
-# resonite-mcp 1.2.0 — 2026-07-18/19 — Live Asset & Audio Pipeline, Webapp Audit
+# resonite-mcp 1.3.0 - 2027-01-01
 
-## Live-verified additions
-- `utils/gltf_meshjson.py` + `utils/stl_meshjson.py` + `utils/decimate_meshjson.py`
-  — stdlib-only mesh converters and decimation, proven against real fixtures
-  (Marble colliders, Boomy's chassis STL, Nekomimi-chan's full VRM at
-  45,451 triangles with no decimation needed).
-- `ResoniteLinkClient.import_audio_clip_file()` / `.spawn_audio()` — full
-  audio pipe (import → StaticAudioClip → AudioClipPlayer → AudioOutput,
-  autoplay), live-verified with a stdlib-generated test tone.
-- `uvs` wire shape corrected to a list of coordinate objects (was
-  incorrectly assumed to be a bare dict) — confirmed via live server error.
+## New
+- **Worlds page**: search Resonite's public worlds, browse a hand-picked list of beautiful ones, open a world or join a
+  session, and keep favorites and a history.
+- **Essentials page**: search Resonite's free library (avatars, furniture, tools, gadgets), bring an item into your world,
+  and line up several avatars to choose from.
+- **Model import**: VRM, GLB and glTF files come in with materials, pictures and skeleton. Human figures can dance; the
+  dance runs inside Resonite and goes on without this server.
+- **Gaussian splats**: `.ply` and `.spz` files can be placed in the world.
+- **World Builder, Spawned and Apps pages**.
 
-## Known limitations, explicit
-- UV_Coordinate's polymorphic `$type` discriminator still unknown after
-  4 live attempts — blocks textured (non-solid) materials generally.
-- VRM bones/blendshapes unparsed — static geometry only so far.
-- `import_mesh_raw()` still unimplemented (binary payload frame needed).
+## Changed
+- **Breaking:** commands sent over OSC now answer `sent_unconfirmed` instead of `success`, because Resonite never confirms
+  them.
+- Imports, inventory and status no longer report invented results.
 
-## Webapp audit correction
-- Self-corrected a same-session mistake: the webapp's real backend is
-  `http_server.py` (76 routes, mostly real), not the never-launched
-  `web_sota/backend/server.py` initially checked. Full findings and a
-  phased fix plan in `docs/WEBAPP_UPDATE_PLAN.md`, including one page
-  (`Logging.tsx`) that turned out to be broken in production the *other*
-  way — its real code sits only in the unused file.
+## Good to know
+- World, model and splat import need a session that you host, with ResoniteLink enabled.
+- Normal maps, shine maps and face shapes of models are not imported. FBX and OBJ files must be converted to GLB first.
+- Resonite needs a few minutes to process the pictures of a new model; until then it can look full of holes.
+
+Full list: [CHANGELOG.md](CHANGELOG.md).

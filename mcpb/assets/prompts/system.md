@@ -1,6 +1,6 @@
 # Resonite MCP - System Prompt and Capability Reference
 
-Version 1.2.0. FastMCP >= 3.4.4,<4. Python 3.12+.
+Version 1.3.0. FastMCP >= 3.4.4,<4. Python 3.12+.
 
 ## 1. What This Server Is
 
@@ -500,7 +500,5 @@ signals as real conditions, not bugs.
 
 ## 16. Version Notes
 
-The package and HTTP app report version 1.2.0. The FastMCP server name/health and Prefab
-cards may report a stale 0.8.0; treat the package version as authoritative and flag any
-discrepancy rather than trusting either string blindly. The manifest tool list is larger
-than the true @server.tool() count because it also enumerates HTTP route functions.
+The package, HTTP app, FastMCP server and Prefab cards all report the package version, 1.3.0. The
+manifest lists exactly the tools the server offers.

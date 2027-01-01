@@ -36,7 +36,7 @@
 | ResoniteLink | WebSocket JSON | 4242 | Slot/component manipulation |
 | Cloud API | HTTPS | 443 | api.resonite.com REST |
 
-## All Registered Tools (~55 tools)
+## All Registered Tools (88 tools)
 
 ### OSC Communication (8 tools)
 - `send_osc(host, port, address, values)` — Send OSC message
@@ -139,10 +139,31 @@
 - `resonite_dashboard_card()` — Prefab status card (App)
 - `resonite_inventory_card(limit)` — Prefab inventory card (App)
 
-### Integrations (3 tools)
+### Integrations (used by the web API, not offered as MCP tools)
 - `resonite_import_worldlabs_url(world_id, ...)` — Import WorldLabs asset
 - `resonite_import_worldlabs_batch(entries, ...)` — Batch import
 - `resonite_import_blender(object_name)` — Import from Blender
+
+### More tools
+- `about` - Explain this MCP server, its paired webapp, and where to get the full install.
+- `resonite_essentials` - Search Resonite Essentials (avatars, furniture, tools, gadgets, materials) and put items into the world.
+- `resonite_link_animate` - Spin a slot or bob it up and down, in a loop.
+- `resonite_link_call_method` - Call a sync method on a component/object (callSyncMethod, protocol 0.11.0+).
+- `resonite_link_depot_add` - Copy a local file into the model, texture or splat depot and register it in the manifest.
+- `resonite_link_depot_backup` - Zip-snapshot the model, texture and splat depots into data/backups/<timestamp>.zip.
+- `resonite_link_depot_list` - List entries in the model, texture or splat depot.
+- `resonite_link_depot_list_backups` - List available depot backup archives, newest first.
+- `resonite_link_depot_remove` - Delete a depot entry: removes the file on disk and its manifest entry.
+- `resonite_link_depot_restore_backup` - Restore a depot backup archive, OVERWRITING the current files in the depots.
+- `resonite_link_depot_spawn` - Spawn a depot model or splat into the world, or import a depot texture and hand back its asset URL.
+- `resonite_link_depot_update_metadata` - Update description/category for an existing depot entry (file itself untouched).
+- `resonite_link_discover` - Discover ResoniteLink sessions announced on the local network (UDP 12512).
+- `resonite_link_get_slot` - Fetch slot data from the connected world's scene hierarchy.
+- `resonite_link_import_mesh_json` - Import a mesh asset from JSON vertex/submesh data.
+- `resonite_link_import_texture` - Import a texture from a file path on the RESONITE HOST machine (importTexture2DFile).
+- `resonite_link_spawn_fixture` - Spawn a test object (box, cup, ball, table or chair) for gripper tests.
+- `resonite_link_spawn_mesh` - Import a JSON mesh and wire the full render chain in one call.
+- `resonite_worlds` - Find Resonite worlds, open them, join sessions, and keep favorites and a history.
 
 ## Key Environment Variables
 

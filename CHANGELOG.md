@@ -5,7 +5,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [Unreleased] - 2026-12-26 - Worlds page, no more false successes
+## [Unreleased]
+
+## [1.3.0] - 2027-01-01 - Worlds, Essentials, model and splat import, no more false successes
+
+Everything since 1.2.0. The dated "1.3.0 part" sections below belong to this version too.
 
 ### Security
 
@@ -27,6 +31,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   dance" on the World page or pass `dance=True` to `resonite_link_depot_spawn`. The dance runs inside Resonite, so it goes
   on without this server; delete the model's "Dance" slot to stop it.
 - Gaussian splats (`.ply`, converted to SPZ, and `.spz`) can be spawned from the World page and from the new "splat" depot.
+- World Builder page: builds a furnished room in the live session. Spawned page: lists what was spawned through the app.
+- Apps page with the other installed fleet apps, and Asset Downloads, a page of real sources for models.
 - World page: the import button and the drop zone work (both always failed before), with a size, a Splats category and
   the parent slot you picked. The file lists show only types that can be spawned.
 
@@ -45,8 +51,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Dashboard: Help, Settings, Sessions, Logs, Search, Chat and other offline pages open without Resonite running.
 
 ### Fixed
+- The bundle's tool list names the 88 tools the server offers. It listed 104 names that were no tools and missed 13.
+- The MCP server and the status card report the package version. They said 0.8.0.
 - Imported meshes keep their texture coordinates: they now go over ResoniteLink's binary route, and glTF pictures are no
-  longer upside down. Resonite silently dropped the coordinates before. Meshes with bones or blendshapes still lose them.
+  longer upside down. Resonite silently dropped the coordinates before. Meshes with blendshapes still lose them.
 - Polling `/api/logs` with `after_id` no longer skips entries written in the same second.
 - Live view on the Logs page no longer repeats old rows. New rows appear on top, and none are lost when many arrive at once.
 - `/api/search` and `/api/llm/providers` were missing, so Search and the model picker never worked.
@@ -63,7 +71,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   and scripting templates for an API that does not exist.
 - Browser inventory upload (it sent a path to a file it had already deleted); it now answers 501.
 
-## [Unreleased] — 2026-10-10 — assfix audit + hardening
+## 1.3.0 part - 2026-10-10 - assfix audit + hardening
 
 ### Fixed
 - **Metrics server no longer listens on the network**: port 9079 was open on all interfaces, which makes
@@ -95,7 +103,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   remainder; zustand store; data-testid/font sweeps; bun migration.
 - Issue #3 companion mods documented in `docs/ROADMAP.md`, not implemented.
 
-## [Unreleased] — 2026-09-03 — First FastMCP-native skill (resonite-user)
+## 1.3.0 part - 2026-09-03 - First FastMCP-native skill (resonite-user)
 
 ### Added
 - `src/resonite_mcp/skills/resonite-user/SKILL.md`, registered as `skill://resonite-user` in
@@ -112,7 +120,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   verification script against this package) and called the resource function, confirmed it
   reads the SKILL.md file correctly.
 
-## [Unreleased] — 2026-09-02 — Model/texture depot + backup (backport from overte-mcp)
+## 1.3.0 part - 2026-09-02 - Model/texture depot + backup (backport from overte-mcp)
 
 ### Added
 - `src/resonite_mcp/tools/depot.py` (new module, 8 tools): `resonite_link_depot_list`,
@@ -141,7 +149,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   actual spawn into a live session - flag that as the next live-test item once Resonite is
   running again.
 
-## [Unreleased] — 2026-09-02 — Animate + fixture spawner (backport from overte-mcp)
+## 1.3.0 part - 2026-09-02 - Animate + fixture spawner (backport from overte-mcp)
 
 ### Added
 - `resonite_link_spawn_fixture(fixture, ...)` — preset test fixtures (box/cup/ball/table/
