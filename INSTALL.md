@@ -1,70 +1,66 @@
 # Installation
 
-## 🚀 Quick Start (recommended)
+## Windows app (recommended)
 
-```powershell
-# Install just if you don't have it
-winget install Casey.Just    # Windows
-# scoop install just          # Windows (alternative)
-# brew install just           # macOS
-# sudo apt install just       # Debian/Ubuntu
-# cargo install just          # Linux (Rust)
+1. Download `resonite-mcp-{version}-setup.exe` from [Releases](https://github.com/sandraschi/resonite-mcp/releases).
+   The installer comes with version 1.3.0 and later; older releases have only the Claude Desktop bundle.
+2. Run it. It is not signed, so Windows may show "Windows protected your PC": click **More info**, then **Run anyway**.
+   It installs for your user account only and needs no administrator rights.
+3. Start **Resonite MCP** from the Start menu. The first start can take up to a minute.
 
-git clone https://github.com/sandraschi/resonite-mcp
-cd resonite-mcp
-just
-```
+You need neither Python nor Node. What it does need:
 
-The interactive recipe dashboard opens in your browser. From there:
+- **Resonite** itself, from Steam. Most pages that change your world also need ResoniteLink, which you switch on in the
+  session settings.
+- **WebView2**, which is part of Windows 11 and most Windows 10 PCs. If the window does not open, install the
+  [WebView2 runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
 
-```powershell
-just bootstrap   # install all dependencies
-just start       # start backend and dashboard
-just serve       # or: backend only (port 10979)
-```
+Searching the bundled guides (the Semantic Search page) does not work in the installed app; its search engine is too large for an
+installer. It works when you [run from source](docs/DEVELOPMENT.md#run-from-source).
 
-> **Why not `pip install`?** MCP servers bundle webapps, configs, project scaffolding, and tooling that a flat Python package can't deliver. PyPI offers no safety advantage — it doesn't audit packages either. `just` gives you the complete, ready-to-run stack.
+**Update:** run the newer installer over the old one. **Remove:** Windows Settings > Apps > Resonite MCP.
+Your favorites, history and depots are in `%LOCALAPPDATA%\com.sandraschi.resonite-mcp\data`.
 
 ---
 
-## 🐌 Traditional Setup
+## Claude Desktop
 
-If you prefer not to use `just`:
+Download `resonite-mcp-{version}.mcpb` from [Releases](https://github.com/sandraschi/resonite-mcp/releases) and open it, or run:
 
-1. Install [Python 3.12+](https://python.org) and [uv](https://docs.astral.sh/uv/)
-2. Clone and enter the repo:
-   ```powershell
-   git clone https://github.com/sandraschi/resonite-mcp
-   cd resonite-mcp
-   ```
-3. Install dependencies:
-   ```powershell
-   uv sync --all-extras
-   ```
-   (`--all-extras` includes the `rag` extra — LanceDB + sentence-transformers, needed for
-   `search_guides`/`ask_resonite`. Skip it, or use plain `uv sync`, for a much lighter install
-   that omits semantic doc search.)
-4. Start the server:
-   ```powershell
-   # stdio mode (for MCP clients like Claude Desktop)
-   uv run python -m resonite_mcp --stdio
+```powershell
+irm https://github.com/sandraschi/resonite-mcp/releases/latest/download/install.ps1 | iex
+```
 
-   # HTTP mode (for web dashboard)
-   uv run python -m resonite_mcp --port 10979
-   # and in a second terminal, the dashboard
-   just start-fe
-   ```
-5. Open the dashboard at `http://localhost:10978` (API docs: `http://localhost:10979/docs`).
+## Other AI clients
+
+With the Windows app installed, add this to the client's MCP configuration (put your Windows user name in the path):
+
+```json
+"mcpServers": {
+  "resonite-mcp": {
+    "command": "C:/Users/YOUR-NAME/AppData/Local/Resonite MCP/resources/resonite-mcp-backend.exe",
+    "args": ["--stdio"]
+  }
+}
+```
+
+The app does not have to be open for that.
 
 ---
 
-## ❓ Troubleshooting
+## Run from source
+
+For development, or on macOS and Linux: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#run-from-source).
+
+---
+
+## Troubleshooting
 
 | Issue | Fix |
 |---|---|
-| `just` not found | Install via `winget install Casey.Just`, `scoop install just`, or `brew install just` |
-| Port conflict | Run `just kill-ports` to free ports 10978 and 10979 |
-| Dependencies out of sync | `uv sync --all-extras` |
+| The app stays on "Starting Resonite MCP..." | After a minute it offers to start the backend again. Its log is `%LOCALAPPDATA%\com.sandraschi.resonite-mcp\logs\backend-spawn.log` |
+| A page says "Resonite Not Running" | Start Resonite; the page checks again by itself |
+| The Chat page finds no models | Start [Ollama](https://ollama.com) with at least one model installed |
 | Something else | [Open a GitHub issue](https://github.com/sandraschi/resonite-mcp/issues) |
 
 ---

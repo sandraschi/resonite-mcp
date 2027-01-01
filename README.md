@@ -13,9 +13,19 @@
 
 Resonite MCP is an integration bridge and state-of-the-art web dashboard that connects AI assistants to the **Resonite** social VR platform. Using natural language, you can command your world, customize your avatar, inspect your sessions, and control your telemetry directly through chat.
 
-> **Claude Desktop (1-click):**
-> `irm https://github.com/sandraschi/resonite-mcp/releases/latest/download/install.ps1 | iex`
-> Other clients (stdio): `python -m resonite_mcp --stdio` with `PYTHONPATH=src`.
+## Install
+
+**Windows app (recommended):** download `resonite-mcp-{version}-setup.exe` from [Releases](https://github.com/sandraschi/resonite-mcp/releases) and run it. It contains the dashboard and its server; you need neither Python nor Node. The installer comes with version 1.3.0 and later; 1.2.0 and older have only the Claude Desktop bundle.
+
+The installer is not signed, so Windows may show "Windows protected your PC". Click **More info**, then **Run anyway**.
+
+**Claude Desktop:** download `resonite-mcp-{version}.mcpb` from [Releases](https://github.com/sandraschi/resonite-mcp/releases) and open it, or run:
+
+```powershell
+irm https://github.com/sandraschi/resonite-mcp/releases/latest/download/install.ps1 | iex
+```
+
+Other AI clients, updating and removing: [INSTALL.md](INSTALL.md). Running from source: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ---
 
@@ -74,25 +84,10 @@ In the spirit of kami and miko -- this MCP server serves as a bridge between hum
 Make sure the Resonite game client is running on Steam. Enable the ResoniteLink connection inside the session settings (Dashboard ➔ Session ➔ Settings ➔ Enable ResoniteLink).
 
 ### Step 2: Start the Dashboard
-Clone the repository and spin up the frontend webapp and Python server:
-```powershell
-git clone https://github.com/sandraschi/resonite-mcp
-cd resonite-mcp
-just bootstrap
-just start
-```
-*The web dashboard is now active at `http://localhost:10978`. (`just serve` starts only the backend, on port 10979.)*
+Install the app (see [Install](#install)) and start **Resonite MCP** from the Start menu. The first start can take up to a minute.
 
 ### Step 3: Connect your AI Assistant
-Add the server configuration to your Claude Desktop config file (`claude_desktop_config.json`):
-```json
-"mcpServers": {
-  "resonite-mcp": {
-    "command": "uv",
-    "args": ["--directory", "D:/Dev/repos/resonite-mcp", "run", "resonite-mcp"]
-  }
-}
-```
+Claude Desktop: install the `.mcpb` bundle from [Releases](https://github.com/sandraschi/resonite-mcp/releases). For any other AI client, [INSTALL.md](INSTALL.md) has the configuration to copy.
 
 ---
 
