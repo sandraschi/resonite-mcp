@@ -1,0 +1,75 @@
+{
+	"checked_on": "2027-01-01",
+	"avatars": [
+		{
+			"link": "resrec:///G-Resonite/R-01a258ab-b6e9-7e34-9211-fb12b031f8ae",
+			"name": "Ready Player Me 04",
+			"why": "Dark suit and tie. The safe choice for a meeting."
+		},
+		{
+			"link": "resrec:///G-Resonite/R-01a258ae-963b-7ab0-a40e-f6793cdffdc5",
+			"name": "Ready Player Me 10",
+			"why": "Pastel gingham dress with matching shoes."
+		},
+		{
+			"link": "resrec:///G-Resonite/R-01a258be-731e-745d-911d-0363d976e170",
+			"name": "Ready Player Me 14",
+			"why": "Explorer look, a good everyday human."
+		},
+		{
+			"link": "resrec:///G-Resonite/R-01a258c5-574a-768d-9695-a2590920b839",
+			"name": "Resoknight",
+			"why": "Resonite's own knight in dark armour with glowing blue eyes."
+		},
+		{
+			"link": "resrec:///G-Resonite/R-07dab429-a73d-4045-9d62-84e6fa34c8ce",
+			"name": "Harpy Remastered",
+			"author": "GearBell",
+			"why": "Grey feathered harpy with wing arms."
+		},
+		{
+			"link": "resrec:///G-Resonite/R-6c8acfec-77f2-49ce-a0a3-87758c449658",
+			"name": "Mayan princess",
+			"author": "GearBell",
+			"why": "Feather crown, jade jewellery and large red and green wings.",
+			"forward": "x"
+		},
+		{
+			"link": "resrec:///G-Resonite/R-56103829-73f6-4a26-b236-aefa1f013fc0",
+			"name": "Field Agent",
+			"author": "GearBell",
+			"why": "Streetwear jacket and sunglasses."
+		},
+		{
+			"link": "resrec:///G-Resonite/R-92841516-ad89-4dbe-b27a-bfbb84a58f38",
+			"name": "The Grappler",
+			"author": "GearBell",
+			"why": "Masked wrestler in black, white and red."
+		},
+		{
+			"link": "resrec:///G-Resonite/R-01a258cd-d377-720b-81fe-c5bac153fb71",
+			"name": "Bento Wolf (female)",
+			"author": "Mahadma",
+			"why": "Stylised wolf, one of the most complete furry avatars here."
+		},
+		{
+			"link": "resrec:///G-Resonite/R-01a258c9-3e50-70b0-a9a7-01cb2bcb297a",
+			"name": "Sap's Avali",
+			"author": "Sap",
+			"why": "Small feathered alien with big ears."
+		},
+		{
+			"link": "resrec:///U-1Nhxkb3OTyq/R-243fe7ee-7d01-4bd6-8e1d-5d58e768fbed",
+			"name": "CommonBot",
+			"author": "mrkbx",
+			"why": "Friendly robot.",
+			"forward": "x"
+		},
+		{
+			"link": "resrec:///G-Resonite/R-01a258c9-e4a6-76a8-9b66-8644fcdff775",
+			"name": "Kittyfart",
+			"author": "gayfellas",
+			"why": "Just a smiling cat head and two hands. Very light, so it suits slow PCs."
+		}
+	]
+}

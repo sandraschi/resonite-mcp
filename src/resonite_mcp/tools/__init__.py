@@ -8,6 +8,7 @@ Each tool module registers its functions as MCP tools when imported.
 from . import (
     avatar,
     depot,
+    essentials,
     fleet_tools,
     inventory,
     osc,
@@ -25,6 +26,7 @@ from . import (
 __all__ = [
     "avatar",
     "depot",
+    "essentials",
     "fleet_tools",
     "inventory",
     "osc",
