@@ -36,7 +36,7 @@ Everything since 1.2.0. The dated "1.3.0 part" sections below belong to this ver
   on without this server; delete the model's "Dance" slot to stop it.
 - Gaussian splats (`.ply`, converted to SPZ, and `.spz`) can be spawned from the World page and from the new "splat" depot.
 - World Builder page: builds a furnished room in the live session. Spawned page: lists what was spawned through the app.
-- Apps page with the other installed fleet apps, and Asset Downloads, a page of real sources for models.
+- App Hub page with the other installed fleet apps, and Asset Downloads, a page of real sources for models.
 - World page: the import button and the drop zone work (both always failed before), with a size, a Splats category and
   the parent slot you picked. The file lists show only types that can be spawned.
 
@@ -58,7 +58,7 @@ Everything since 1.2.0. The dated "1.3.0 part" sections below belong to this ver
 - The Cloud API page says whether a cloud login is set. It always said "Authenticated: Yes", and so did `/api/status`.
 - A login through `RESONITE_USER_ID` and `RESONITE_TOKEN` works: the user id was ignored, so Contacts and the cloud
   variables still asked for a login.
-- App Hub explains why it is empty on a PC without a fleet registry.
+- App Hub is not in the sidebar on a PC without a fleet registry, where it had nothing to show.
 - The installed app has no Fleet menu: its links led to development servers, with no way back.
 - Chat and App Hub work in the installed app; they called an address that does not exist there.
 - "Resonite running" is shown only when it is. Any program with "resonite" in its name counted, also this app itself.

@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import {
 	Activity,
 	Archive,
@@ -39,6 +40,7 @@ import {
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/common/utils";
+import { apiUrl } from "@/lib/api-base";
 
 interface SidebarProps {
 	collapsed: boolean;
@@ -132,9 +134,21 @@ const sections: Record<string, string> = {
 export function Sidebar({ collapsed, onToggle }: SidebarProps) {
 	const location = useLocation();
 
+	// App Hub lists the other apps of a development PC. Without any, there is nothing to open.
+	const { data: hasFleet } = useQuery({
+		queryKey: ["has-fleet"],
+		queryFn: async () => {
+			const r = await fetch(apiUrl("/api/apps"));
+			if (!r.ok) throw new Error(`HTTP ${r.status}`);
+			return (await r.json()).apps.length > 0;
+		},
+		staleTime: Number.POSITIVE_INFINITY,
+	});
+
 	// Group by section
 	const grouped: Record<string, typeof navItems> = {};
 	for (const item of navItems) {
+		if (item.href === "/apps" && !hasFleet) continue;
 		if (!grouped[item.section]) grouped[item.section] = [];
 		grouped[item.section].push(item);
 	}

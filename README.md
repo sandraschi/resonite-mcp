@@ -39,7 +39,7 @@ Other AI clients, updating and removing: [INSTALL.md](INSTALL.md). Running from 
 * 📦 **In-World Spawning**: Spawn shapes, lights, 3D models (VRM, GLB, glTF) and Gaussian splats into your session over ResoniteLink, and make human figures dance. Inventory search and spawn need your own in-world OSC responder; browsing the real cloud inventory from the dashboard is planned.
 * 🏠 **World Builder**: Assemble a furnished room in your live session from a form — 5 styles, 3 sizes, 4 furniture sets, spawned piece-by-piece over ResoniteLink with a full build report.
 * 📥 **Asset Downloads**: No official marketplace exists, so the page collects the real sources instead — Unity exporter, mod tools, model libraries, community links — plus the import path into Resonite.
-* 🛰️ **Fleet Apps Hub**: On a development PC with a fleet registry, lists its webapps with health dots and click-to-open. Without one the page says so.
+* 🛰️ **Fleet Apps Hub**: On a development PC with a fleet registry, lists its webapps with health dots and click-to-open. Without one it is hidden.
 * 🎨 **Visual Dashboard & Gallery**: Monitor connection health, inspect the world's node tree, and browse a gallery of the screenshots in `web_sota/public/screenshots`.
 
 ### What works today
