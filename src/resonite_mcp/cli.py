@@ -5,6 +5,7 @@ import argparse
 import asyncio
 import logging
 import os
+import sys
 
 from . import __version__
 from .server import initialize_server, server
@@ -105,7 +106,8 @@ def main():
         "resonite_mcp.http_server:app",
         host=args.host,
         port=args.port,
-        reload=True,
+        # The reloader starts this program again with other arguments; a packaged exe cannot do that.
+        reload=not getattr(sys, "frozen", False),
         log_level=args.log_level.lower(),
     )
 

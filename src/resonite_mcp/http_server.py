@@ -345,6 +345,23 @@ async def api_diagnostics() -> dict[str, Any]:
     }
 
 
+@app.get("/api/v1/tools")
+async def api_v1_tools() -> dict[str, Any]:
+    """Every MCP tool with its description and arguments, for the Dev Tools page."""
+    from .server import server as _mcp_server
+
+    return {
+        "tools": [
+            {
+                "name": tool.name,
+                "description": tool.description or "",
+                "parameters": (tool.parameters or {}).get("properties", {}),
+            }
+            for tool in sorted(await _mcp_server.list_tools(), key=lambda t: t.name)
+        ]
+    }
+
+
 @app.post("/api/v1/tool")
 async def api_v1_tool(body: MCPToolRequest) -> dict[str, Any]:
     """Bridge endpoint for webapp Agent Lab to invoke MCP tools over HTTP."""
@@ -893,6 +910,31 @@ async def llm_providers_api():
     from . import llm
 
     return await llm.list_local_models()
+
+
+class LLMChatMessage(BaseModel):
+    role: str
+    content: str
+
+
+class LLMChatRequest(BaseModel):
+    model: str = Field(min_length=1)
+    messages: list[LLMChatMessage] = Field(min_length=1)
+
+
+@app.post("/api/llm/chat")
+async def llm_chat_api(request: LLMChatRequest):
+    """Relay one chat turn of the Chat page to the local Ollama."""
+    from . import llm
+
+    try:
+        return await llm.ollama_chat(request.model, [m.model_dump() for m in request.messages])
+    except httpx.HTTPStatusError as exc:
+        raise HTTPException(status_code=502, detail=f"Ollama answered HTTP {exc.response.status_code}") from exc
+    except httpx.TimeoutException as exc:
+        raise HTTPException(status_code=504, detail="Ollama took too long to answer") from exc
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=503, detail="Ollama is not reachable") from exc
 
 
 @app.get("/api/llm-discovery")

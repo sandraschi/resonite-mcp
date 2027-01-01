@@ -7,6 +7,8 @@ import os
 import time
 from typing import Any
 
+from starlette.responses import Response
+
 logger = logging.getLogger(__name__)
 
 _metrics_initialized = False
@@ -175,7 +177,6 @@ def start_metrics_server(port: int | None = None) -> None:
 def register_metrics_routes(fastapi_app: Any) -> None:
     """Attach /api/metrics and /metrics to a FastAPI or FastMCP app."""
     from starlette.requests import Request
-    from starlette.responses import Response
 
     if hasattr(fastapi_app, "get"):
 

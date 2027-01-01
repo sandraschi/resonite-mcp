@@ -731,7 +731,8 @@ async def resonite_gallery_list_http() -> dict[str, Any]:
     screenshots_dir = public_dir / "screenshots"
 
     try:
-        screenshots_dir.mkdir(parents=True, exist_ok=True)
+        if public_dir.exists():
+            screenshots_dir.mkdir(exist_ok=True)
     except Exception as e:
         logger.warning(f"Failed to create screenshots dir: {e}")
 

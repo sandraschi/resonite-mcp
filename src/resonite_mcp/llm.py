@@ -100,6 +100,16 @@ async def list_local_models() -> dict[str, list[dict[str, str]]]:
     return models
 
 
+async def ollama_chat(model: str, messages: list[dict[str, str]]) -> dict:
+    """One chat answer from the local Ollama. The page cannot ask it itself: Ollama refuses
+    requests from the origin of the installed app (http://tauri.localhost) with HTTP 403."""
+    payload = {"model": model, "messages": messages, "stream": False}
+    async with httpx.AsyncClient(timeout=httpx.Timeout(300.0, connect=3.0)) as client:
+        resp = await client.post(f"{OLLAMA_URL}/api/chat", json=payload)
+        resp.raise_for_status()
+        return resp.json()
+
+
 async def synthesize_answer(prompt: str, context: str, substrate: LLMSubstrate) -> str:
     """Synthesizes an answer using the detected substrate."""
     full_prompt = (

@@ -17,26 +17,37 @@ a PBS_Metallic component (see resonite_link_add_component / resonite_link_spawn_
 import datetime
 import json
 import logging
+import sys
 import zipfile
 from pathlib import Path
 from typing import Any
 
+from ..data_dir import data_dir
 from ..model_import import MODEL_EXTENSIONS, SPLAT_EXTENSIONS, spawn_file
 from ..server import server
 from .resonite_link import get_client
 
 logger = logging.getLogger(__name__)
 
-_REPO_ROOT = Path(__file__).resolve().parents[3]
-_MODELS_DEPOT = _REPO_ROOT / "models"
-_MODELS_MANIFEST_PATH = _MODELS_DEPOT / "manifest.json"
-_SPLATS_DEPOT = _REPO_ROOT / "data" / "splats"
 
-_TEXTURES_DEPOT = _REPO_ROOT / "data" / "textures"
+def depot_roots() -> tuple[Path, Path]:
+    """(data folder, models folder). In the packaged app the code sits in a temporary folder
+    that is emptied on exit, so both are in the data folder of the user."""
+    if getattr(sys, "frozen", False):
+        return data_dir(), data_dir() / "models"
+    repo = Path(__file__).resolve().parents[3]
+    return repo / "data", repo / "models"
+
+
+_DATA_ROOT, _MODELS_DEPOT = depot_roots()
+_MODELS_MANIFEST_PATH = _MODELS_DEPOT / "manifest.json"
+_SPLATS_DEPOT = _DATA_ROOT / "splats"
+
+_TEXTURES_DEPOT = _DATA_ROOT / "textures"
 _TEXTURES_MANIFEST_PATH = _TEXTURES_DEPOT / "manifest.json"
 _TEXTURE_EXTENSIONS = {".png", ".jpg", ".jpeg"}
 
-_BACKUPS_DIR = _REPO_ROOT / "data" / "backups"
+_BACKUPS_DIR = _DATA_ROOT / "backups"
 
 _DEPOTS: dict[str, dict[str, Any]] = {
     "model": {"dir": _MODELS_DEPOT, "manifest": _MODELS_MANIFEST_PATH, "extensions": MODEL_EXTENSIONS},
