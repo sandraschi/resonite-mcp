@@ -1,12 +1,12 @@
 use std::fs::{self, OpenOptions};
 use std::io::{BufRead, BufReader, Read, Write};
-use std::net::{SocketAddr, TcpStream, ToSocketAddrs};
+use std::net::{SocketAddr, TcpListener, TcpStream, ToSocketAddrs};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::str::FromStr;
 use std::sync::Mutex;
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use tauri::path::BaseDirectory;
 use tauri::{AppHandle, Emitter, Manager};
@@ -26,6 +26,8 @@ const ENV_TAURI: &str = "RESONITE_TAURI";
 // also pass for a process that's bound but stuck mid-init or 500ing on
 // everything. Fill in this repo's real health endpoint before shipping.
 const HEALTH_PATH: &str = "/health";
+/// Longest wait for one PowerShell helper.
+const HELPER_LIMIT: Duration = Duration::from_secs(30);
 
 /// A helper program without a console window: this app has no console, so every powershell or
 /// taskkill started from it would open one for a moment.
@@ -37,6 +39,30 @@ fn hidden(program: &str) -> Command {
         command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
     }
     command
+}
+
+/// Runs a helper program, but never waits longer than `limit`: PowerShell can hang, and the app
+/// would stay on its start screen forever (seen in Windows Sandbox, 2027-01-01).
+/// Returns false if the helper had to be stopped or could not start.
+fn run_limited(mut command: Command, limit: Duration) -> bool {
+    let Ok(mut child) = command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn() else {
+        return false;
+    };
+    let started = Instant::now();
+    while started.elapsed() < limit {
+        if !matches!(child.try_wait(), Ok(None)) {
+            return true;
+        }
+        thread::sleep(Duration::from_millis(50));
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+    false
+}
+
+/// True if our server could open the port right now. Asks Windows directly, no helper program.
+fn port_is_free(port: u16) -> bool {
+    TcpListener::bind(("127.0.0.1", port)).is_ok()
 }
 
 fn dev_backend_path() -> Option<PathBuf> {
@@ -187,6 +213,9 @@ fn port_holder_is_responsive(port: u16) -> bool {
 /// reason; the backend-image kill needs no such exclusion since
 /// resonite-mcp-backend.exe is always a distinct child process.
 fn free_port(port: u16) -> bool {
+    if port_is_free(port) {
+        return true;
+    }
     #[cfg(windows)]
     {
         let self_pid = std::process::id();
@@ -199,30 +228,20 @@ fn free_port(port: u16) -> bool {
              | Where-Object {{ $_.Id -ne {self_pid} }} \
              | ForEach-Object {{ taskkill /F /PID $_.Id /T 2>$null }}"
         );
-        let _ = hidden("powershell.exe")
-            .args(["-NoProfile", "-Command", &img_kill])
-            .stdout(Stdio::null()).stderr(Stdio::null())
-            .status();
+        let kill = || {
+            let mut command = hidden("powershell.exe");
+            command.args(["-NoProfile", "-Command", &img_kill]);
+            run_limited(command, HELPER_LIMIT);
+        };
+        kill();
 
-        let poll_script = format!(
-            "if (Get-NetTCPConnection -State Listen -LocalPort {port} -ErrorAction SilentlyContinue) {{ 1 }} else {{ 0 }}"
-        );
         for i in 0..240 {
-            let output = hidden("powershell.exe")
-                .args(["-NoProfile", "-Command", &poll_script])
-                .stdout(Stdio::piped()).stderr(Stdio::null())
-                .output();
-            let occupied = output.ok().and_then(|o| {
-                String::from_utf8(o.stdout).ok().and_then(|s| s.trim().parse::<u32>().ok())
-            }).unwrap_or(1);
-            if occupied == 0 {
+            if port_is_free(port) {
                 return true;
             }
 
             if i == 5 {
-                let _ = hidden("powershell.exe")
-                    .args(["-NoProfile", "-Command", &img_kill])
-                    .status();
+                kill();
             }
             if i == 15 {
                 // Elevated retry is still image-scoped only - no blind
@@ -233,9 +252,9 @@ fn free_port(port: u16) -> bool {
                      '-NoProfile -Command \"Stop-Process -Name resonite-mcp-backend -Force -ErrorAction SilentlyContinue; \
                      taskkill /F /IM resonite-mcp-backend.exe /T 2>$null\"'"
                 );
-                let _ = hidden("powershell.exe")
-                    .args(["-NoProfile", "-Command", &elevated])
-                    .status();
+                let mut command = hidden("powershell.exe");
+                command.args(["-NoProfile", "-Command", &elevated]);
+                run_limited(command, HELPER_LIMIT);
             }
             thread::sleep(Duration::from_secs(1));
         }
@@ -271,7 +290,7 @@ pub fn stop_managed_child(state: &BackendProcess) {
 ///
 /// Only processes started from this app's own backend file whose parent has ended count as
 /// left behind. A dev server, a service or a second open window is not touched.
-fn stop_leftover_backend(backend_path: &std::path::Path) {
+fn stop_leftover_backend(backend_path: &std::path::Path) -> bool {
     #[cfg(windows)]
     {
         const SCRIPT: &str = "$all = Get-CimInstance Win32_Process; \
@@ -283,12 +302,16 @@ fn stop_leftover_backend(backend_path: &std::path::Path) {
             foreach ($id in $left) { taskkill.exe /F /T /PID $id }; \
             if ($left) { Start-Sleep -Milliseconds 500 }";
         let exe = backend_path.to_string_lossy();
-        let _ = hidden("powershell.exe")
+        let mut command = hidden("powershell.exe");
+        command
             .args(["-NoProfile", "-Command", SCRIPT])
-            .env("LEFTOVER_EXE", exe.strip_prefix(r"\\?\").unwrap_or(&exe))
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status();
+            .env("LEFTOVER_EXE", exe.strip_prefix(r"\\?\").unwrap_or(&exe));
+        run_limited(command, HELPER_LIMIT)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = backend_path;
+        true
     }
 }
 
@@ -297,7 +320,16 @@ pub fn spawn_backend(app: AppHandle, state: &BackendProcess) -> Result<String, S
     // First, or a server left behind by an earlier run would be used below.
     let backend_path = materialize_backend(&app);
     if let Ok(path) = &backend_path {
-        stop_leftover_backend(path);
+        let started = Instant::now();
+        let finished = stop_leftover_backend(path);
+        log_line(
+            &app,
+            &format!(
+                "check for a leftover backend: {} after {:.1} s",
+                if finished { "done" } else { "given up" },
+                started.elapsed().as_secs_f32()
+            ),
+        );
     }
 
     // Attach to an already-healthy backend instead of killing it - see
@@ -409,5 +441,28 @@ fn watch_backend_stream<R: std::io::Read + Send + 'static>(stream: R, app: AppHa
             ready = true;
             let _ = app.emit("backend-status", "ready");
         }
+    }
+}
+
+#[cfg(all(test, windows))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_stuck_helper_is_stopped() {
+        let mut command = hidden("ping.exe");
+        command.args(["-n", "30", "127.0.0.1"]);
+        let started = Instant::now();
+        assert!(!run_limited(command, Duration::from_millis(500)));
+        assert!(started.elapsed() < Duration::from_secs(5));
+    }
+
+    #[test]
+    fn a_used_port_is_not_free() {
+        let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let port = listener.local_addr().unwrap().port();
+        assert!(!port_is_free(port));
+        drop(listener);
+        assert!(port_is_free(port));
     }
 }
