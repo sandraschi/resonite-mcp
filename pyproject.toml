@@ -183,6 +183,8 @@ dev = [
 
 [tool.ruff.lint.per-file-ignores]
 "scripts/*" = ["B007", "S310", "S603", "S607"]
+# Unchanged copy of the fleet template
+"scripts/cua-smoke.py" = ["T201", "S110", "S112", "RUF100"]
 # CLI smoke-test entry points: stdout is the interface, not a logging bypass
 "src/resonite_mcp/utils/gltf_meshjson.py" = ["T201"]
 "src/resonite_mcp/utils/stl_meshjson.py" = ["T201"]

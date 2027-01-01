@@ -1,7 +1,7 @@
 #!/usr/bin/env pwsh
 <#
 .SYNOPSIS
-    Build PyInstaller sidecar for Tauri (resonite-mcp HTTP backend on :10979).
+    Build PyInstaller sidecar for Tauri (resonite-mcp HTTP backend for the installed app).
 #>
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
@@ -10,19 +10,15 @@ Write-Host "=== resonite-mcp sidecar build ===" -ForegroundColor Cyan
 
 Push-Location $Root
 try {
-    $pi = uv run pyinstaller --version 2>&1
-    if ($LASTEXITCODE -ne 0) {
-        Write-Host "-> Installing PyInstaller..." -ForegroundColor Yellow
-        uv pip install pyinstaller
-    } else {
-        Write-Host "-> PyInstaller: $pi" -ForegroundColor Gray
-    }
+    # Of this project, never a global one: that one does not see the dependencies.
+    $pyi = "$Root\.venv\Scripts\pyinstaller.exe"
+    if (-not (Test-Path $pyi)) { throw "$pyi is missing: run 'uv sync'" }
 
     Remove-Item -Recurse -Force "$Root\build\resonite-mcp-backend" -ErrorAction SilentlyContinue
     Remove-Item -Force "$Root\dist\resonite-mcp-backend.exe" -ErrorAction SilentlyContinue
 
     Write-Host "-> Running PyInstaller (may take several minutes)..." -ForegroundColor Yellow
-    uv run pyinstaller resonite-mcp-backend.spec --clean --noconfirm
+    & $pyi resonite-mcp-backend.spec --clean --noconfirm
     if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed (exit $LASTEXITCODE)" }
 
     $triple = "x86_64-pc-windows-msvc"

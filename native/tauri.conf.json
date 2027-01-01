@@ -10,7 +10,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Resonite MCP — Agent Lab",
+        "title": "Resonite MCP - Agent Lab",
         "width": 1280,
         "height": 860,
         "minWidth": 900,
@@ -18,7 +18,7 @@
       }
     ],
     "security": {
-      "csp": null
+      "csp": "default-src 'self'; connect-src 'self' http://127.0.0.1:11363 ipc: http://ipc.localhost; img-src 'self' data: blob: https: http://127.0.0.1:11363; frame-src 'self' http://127.0.0.1:11363; style-src 'self' 'unsafe-inline'; script-src 'self'"
     }
   },
   "bundle": {
@@ -50,12 +50,6 @@
   "plugins": {
     "shell": {
       "open": true
-    },
-    "fs": {
-      "requireLiteralLeadingDot": false
-    },
-    "process": {
-      "all": true
     }
   }
 }

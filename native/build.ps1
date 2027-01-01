@@ -1,147 +1,116 @@
+# Builds the Windows installer: dist\resonite-mcp-<version>-setup.exe
+# Pages -> backend exe (tested over HTTP and stdio) -> app and installer.
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
-$RepoName = Split-Path -Leaf $Root
+$RepoName = "resonite-mcp" # not the folder name: a git worktree has another one
 $Triple = "x86_64-pc-windows-msvc"
 $ResourceDir = "$PSScriptRoot\resources"
 $DevDir = "$PSScriptRoot\binaries"
-New-Item -ItemType Directory -Force -Path $ResourceDir, $DevDir | Out-Null
+$DistDir = "$Root\dist"
+$Python = "$Root\.venv\Scripts\python.exe"
+New-Item -ItemType Directory -Force -Path $ResourceDir, $DevDir, $DistDir | Out-Null
 
-Write-Host "=== ${RepoName} Tauri Release Build ===" -ForegroundColor Cyan
+$Conf = Get-Content "$PSScriptRoot\tauri.conf.json" -Raw | ConvertFrom-Json
+$Version = $Conf.version
+Write-Host "=== $RepoName $Version installer ===" -ForegroundColor Cyan
 
-# Step 0: Verify API_BASE matches backend port (catches "Failed to fetch" before Tauri build)
-$BACKEND_PORT = 10979
-$apiFile = Join-Path $Root "web_sota\src\lib\api-base.ts"
-if (Test-Path $apiFile) {
-    $apiContent = Get-Content $apiFile -Raw
-    if ($apiContent -match "127.0.0.1:(\d+)") {
-        $apiPort = [int]$Matches[1]
-        if ($apiPort -ne $BACKEND_PORT) {
-            throw "API_BASE in $apiFile points to port $apiPort but backend serves on $BACKEND_PORT. In dev Vite proxies work, in prod/NSIS this gives 'Failed to fetch'."
-        }
-        Write-Host "  API_BASE port: $apiPort (matches backend) OK" -ForegroundColor Green
+# Step 0: one port in the shell, the pages and the CSP, and it is not the dev port 10979.
+$Port = [regex]::Match((Get-Content "$PSScriptRoot\src\backend.rs" -Raw), 'const BACKEND_PORT: u16 = (\d+);').Groups[1].Value
+$ApiBase = "http://127.0.0.1:$Port"
+if (-not $Port -or $Port -eq "10979") { throw "backend.rs: BACKEND_PORT is '$Port'" }
+if (-not $Conf.app.security.csp.Contains($ApiBase)) { throw "The CSP in tauri.conf.json does not allow $ApiBase" }
+Write-Host "  Port of the installed app: $Port"
+
+# Step 1: pages (the build script also runs the type check)
+Write-Host "-> [1/4] Pages..." -ForegroundColor Yellow
+Push-Location "$Root\web_sota"
+try {
+    if (-not (Test-Path "node_modules")) { npm ci; if ($LASTEXITCODE -ne 0) { throw "npm ci failed" } }
+    npm run build
+    if ($LASTEXITCODE -ne 0) { throw "Building the pages failed" }
+} finally { Pop-Location }
+$baked = @(Get-ChildItem "$Root\web_sota\dist\assets" -Filter *.js | Where-Object { (Get-Content $_.FullName -Raw).Contains($ApiBase) })
+if ($baked.Count -eq 0) { throw "The pages do not contain $ApiBase, every page would be dead" }
+
+# Step 2: backend exe. PyInstaller of this project's venv, never a global one.
+Write-Host "-> [2/4] Backend exe..." -ForegroundColor Yellow
+$Pyi = "$Root\.venv\Scripts\pyinstaller.exe"
+if (-not (Test-Path $Pyi)) { throw "$Pyi is missing: run 'uv sync'" }
+$Exe = "$DistDir\$RepoName-backend.exe"
+Remove-Item $Exe -Force -ErrorAction SilentlyContinue
+Push-Location $Root
+try {
+    & $Pyi "$RepoName-backend.spec" --clean --noconfirm
+    if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed ($LASTEXITCODE)" }
+} finally { Pop-Location }
+
+# Test it on a free port, with a data folder of its own.
+$listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+$listener.Start(); $testPort = $listener.LocalEndpoint.Port; $listener.Stop()
+$testDir = Join-Path ([IO.Path]::GetTempPath()) "resonite-mcp-smoke-$testPort"
+New-Item -ItemType Directory -Force -Path $testDir | Out-Null
+$saved = @{ MCP_PORT = $env:MCP_PORT; RESONITE_MCP_DATA_DIR = $env:RESONITE_MCP_DATA_DIR }
+$env:MCP_PORT = "$testPort"; $env:RESONITE_MCP_DATA_DIR = "$testDir\data"
+$proc = Start-Process $Exe -PassThru -NoNewWindow -WorkingDirectory $testDir `
+    -RedirectStandardOutput "$testDir\out.log" -RedirectStandardError "$testDir\err.log"
+$env:MCP_PORT = $saved.MCP_PORT; $env:RESONITE_MCP_DATA_DIR = $saved.RESONITE_MCP_DATA_DIR
+$url = "http://127.0.0.1:$testPort"
+$health = $null; $diag = $null; $worlds = $null
+try {
+    $deadline = (Get-Date).AddSeconds(120)
+    while (-not $health -and -not $proc.HasExited -and (Get-Date) -lt $deadline) {
+        Start-Sleep -Seconds 1
+        try { $health = Invoke-RestMethod "$url/health" -TimeoutSec 3 } catch { }
     }
+    if ($health) {
+        $diag = Invoke-RestMethod "$url/api/v1/diagnostics" -TimeoutSec 20
+        $worlds = Invoke-RestMethod "$url/api/worlds/wonderful" -TimeoutSec 20
+    }
+} finally {
+    # The whole tree: a one-file exe is a launcher, the server is its child.
+    if (-not $proc.HasExited) { & taskkill.exe /F /T /PID $proc.Id 2>$null | Out-Null }
 }
+if (-not $health) { throw "The backend exe never answered /health:`n$(Get-Content "$testDir\err.log" -Raw)" }
+if ($diag.data.version -ne $Version) { throw "The backend exe reports version $($diag.data.version), expected $Version" }
+if ($diag.data.tool_count -lt 80) { throw "The backend exe lists only $($diag.data.tool_count) tools" }
+if (@($worlds.worlds).Count -lt 1) { throw "The backend exe has no curated worlds (data files missing?)" }
+Write-Host "  HTTP: version $Version, $($diag.data.tool_count) tools, $(@($worlds.worlds).Count) curated worlds" -ForegroundColor Green
 
-# Step 1: TypeScript lint gate + frontend build
-$frontendDirs = @("web_sota", "webapp/frontend", "webapp")
-foreach ($dir in $frontendDirs) {
-    $frontend = Join-Path $Root $dir
-    if (Test-Path "$frontend\package.json") {
-        Write-Host "-> [1/5] Building frontend ($dir)..." -ForegroundColor Yellow
-        Push-Location $frontend
-        npm install --silent 2>$null
-
-        Write-Host "  tsc --noEmit..." -ForegroundColor Gray
-        $tscOut = npx tsc --noEmit 2>&1
-        $tscExit = $LASTEXITCODE
-        if ($tscExit -ne 0) {
-            Write-Host "  TypeScript compilation FAILED - fix errors before building NSIS" -ForegroundColor Red
-            Write-Host $tscOut
-            throw "TypeScript compilation failed - fix all errors before building NSIS installer"
-        }
-
-        npm run build
-        if ($LASTEXITCODE -ne 0) { throw "Frontend build failed" }
-        Pop-Location
-        break
-    }
-}
-
-# Step 2: PyInstaller backend (onefile)
-Write-Host "-> [2/5] PyInstaller backend..." -ForegroundColor Yellow
-$specFile = "$Root\${RepoName}-backend.spec"
-if (Test-Path $specFile) {
-    # Pre-check: the spec references run_server.py at repo root - verify it exists
-    $entryFile = "$Root\run_server.py"
-    if (-not (Test-Path $entryFile)) {
-        throw "run_server.py not found at $entryFile - the spec file '$specFile' references this as the entry point."
-    }
-
-    Push-Location $Root
-    # Patch fastmcp to not crash on missing metadata (dist-info stripped below)
-    $fm = "$Root\.venv\Lib\site-packages\fastmcp\__init__.py"
-    if (Test-Path $fm) {
-        $c = Get-Content $fm -Raw
-        if ($c -match 'except PackageNotFoundError:\s+    __version__ = _version\("fastmcp"\)') {
-            $c = $c -replace 'except PackageNotFoundError:\s+    __version__ = _version\("fastmcp"\)', 'except PackageNotFoundError:
-    try:
-        __version__ = _version("fastmcp")
-    except PackageNotFoundError:
-        __version__ = "0.0.0"'
-            Set-Content $fm -Value $c -Encoding utf8
-            Write-Host "  Patched fastmcp metadata fallback" -ForegroundColor Yellow
-        }
-    }
-    # Ensure pyinstaller runs in the project venv, not the global tool environment
-    $pyiExe = "$Root\.venv\Scripts\pyinstaller.exe"
-    if (-not (Test-Path $pyiExe)) {
-        Write-Host "  Installing pyinstaller in project venv..." -ForegroundColor Yellow
-        uv add --dev pyinstaller
-    }
-    # Pre-clean stale exe to avoid PermissionError on rebuild
-    Remove-Item "$Root\dist\${RepoName}-backend.exe" -Force -ErrorAction SilentlyContinue
-    & $pyiExe "$specFile" --clean --noconfirm
-    if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed with exit code $LASTEXITCODE" }
-
-    # Gate: smoke-test the frozen binary (catches ALL import crashes generically)
-    $frozenExe = "$Root\dist\${RepoName}-backend.exe"
-    Write-Host "  Smoke-testing frozen binary..." -ForegroundColor Yellow
-    $testPort = 11999
-    $oldPort = $env:MCP_PORT; $oldHost = $env:MCP_HOST
-    $env:MCP_PORT = "$testPort"; $env:MCP_HOST = "127.0.0.1"
-    $testProc = Start-Process -FilePath $frozenExe -NoNewWindow -PassThru -RedirectStandardError "$Root\dist\pyi-crash.log"
-    Start-Sleep -Seconds 5
-    $env:MCP_PORT = $oldPort; $env:MCP_HOST = $oldHost
-    if ($testProc.HasExited) {
-        $crash = Get-Content "$Root\dist\pyi-crash.log" -Raw
-        throw "Frozen binary crashed on launch (exit $($testProc.ExitCode)):`n$crash"
-    }
-    $testProc.Kill(); $testProc.Dispose()
-    Remove-Item "$Root\dist\pyi-crash.log" -Force -ErrorAction SilentlyContinue
-    Write-Host "  Frozen binary smoke test PASSED" -ForegroundColor Green
-    Pop-Location
+$probe = "D:\Dev\repos\mcp-central-docs\scripts\mcp-stdio-probe.py"
+if (Test-Path $probe) {
+    & $Python $probe $Exe --stdio
+    if ($LASTEXITCODE -ne 0) { throw "The backend exe does not speak MCP over stdio" }
 } else {
-    throw "Backend spec file not found at $specFile - create ${RepoName}-backend.spec before building NSIS installer."
+    Write-Host "  WARNING: $probe not found, stdio not tested" -ForegroundColor DarkYellow
 }
+Start-Sleep -Seconds 1
+Remove-Item $testDir -Recurse -Force -ErrorAction SilentlyContinue
 
-# Step 3: Embed in Tauri resources (+ dev fallback) with size gate
-Write-Host "-> [3/5] Embedding backend..." -ForegroundColor Yellow
-$src = "$Root\dist\${RepoName}-backend.exe"
-if (-not (Test-Path $src)) { throw "Backend exe not found at $src - PyInstaller step failed" }
+# Step 3: into the app
+Write-Host "-> [3/4] Embedding..." -ForegroundColor Yellow
+Copy-Item $Exe "$ResourceDir\$RepoName-backend.exe" -Force
+Copy-Item $Exe "$DevDir\$RepoName-backend-$Triple.exe" -Force
+Copy-Item "$Root\.env.example" "$ResourceDir\.env.example" -Force # never .env: it holds keys
+Write-Host "  Backend: $([math]::Round((Get-Item $Exe).Length / 1MB, 1)) MB"
 
-# Size gate: a real onefile PyInstaller binary is >= 5 MB.
-$sizeMB = (Get-Item $src).Length / 1MB
-if ($sizeMB -lt 5) {
-    throw "Backend exe is only $([math]::Round($sizeMB, 1)) MB at $src - PyInstaller produced an empty/broken binary. Common causes: (1) run_server.py missing when spec was written, (2) spec 'pathex' doesn't resolve imports, (3) SKIP list in spec is too aggressive and stripped uvicorn/httpx/fastapi."
-}
-Copy-Item $src "$ResourceDir\${RepoName}-backend.exe" -Force
-Copy-Item $src "$DevDir\${RepoName}-backend-$Triple.exe" -Force
-Write-Host "  Backend exe: $([math]::Round($sizeMB, 1)) MB" -ForegroundColor Green
-
-# Bundle .env.example (NOT .env - dev .env has personal API keys)
-$envExample = "$Root\.env.example"
-if (Test-Path $envExample) {
-    Copy-Item $envExample "$ResourceDir\.env.example" -Force
-    Write-Host "  Bundled .env.example OK" -ForegroundColor Green
-} else {
-    Write-Host "  WARNING: .env.example not found at repo root" -ForegroundColor DarkYellow
-}
-
-# Step 4: Single NSIS installer
-Write-Host "-> [4/5] Tauri NSIS bundle..." -ForegroundColor Yellow
-Push-Location $PSScriptRoot
+# Step 4: app and installer
+Write-Host "-> [4/4] Installer..." -ForegroundColor Yellow
 $env:Path = "$env:USERPROFILE\.cargo\bin;$env:Path"
-npx @tauri-apps/cli build --bundles nsis
-if ($LASTEXITCODE -ne 0) { throw "Tauri build failed with exit code $LASTEXITCODE" }
-Pop-Location
+Push-Location $PSScriptRoot
+try {
+    if (-not (Test-Path "node_modules")) { npm ci; if ($LASTEXITCODE -ne 0) { throw "npm ci failed" } }
+    npm run build -- --bundles nsis
+    if ($LASTEXITCODE -ne 0) { throw "Tauri build failed ($LASTEXITCODE)" }
+} finally { Pop-Location }
+$shell = "$PSScriptRoot\target\release\$RepoName-native.exe"
+if ([Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($shell)).Contains("VCRUNTIME140.dll")) {
+    throw "$shell needs VCRUNTIME140.dll and would not start on a clean PC (see .cargo\config.toml)"
+}
+$built = Get-Item "$PSScriptRoot\target\release\bundle\nsis\$($Conf.productName)_${Version}_x64-setup.exe"
+$shipped = "$DistDir\$RepoName-$Version-setup.exe"
+Copy-Item $built.FullName $shipped -Force
+# A backend copy next to the app would be used instead of the bundled one.
+Remove-Item "$PSScriptRoot\target\release\$RepoName-backend.exe" -Force -ErrorAction SilentlyContinue
 
-# Stage to repo dist/
-$distDir = Join-Path $Root "dist"
-New-Item -ItemType Directory -Force -Path $distDir | Out-Null
-$nsisDir = "$PSScriptRoot\target\release\bundle\nsis"
-if (Test-Path $nsisDir) { Copy-Item "$nsisDir\*-setup.exe" "$distDir\" -Force }
-$strayExe = "$PSScriptRoot\target\release\resonite-mcp-backend.exe"
-if (Test-Path $strayExe) { Remove-Item $strayExe -Force; Write-Host "  Cleaned stray: $strayExe" -ForegroundColor DarkGray }
-
-Write-Host "=== Build complete ===" -ForegroundColor Green
-Write-Host "Ship: $nsisDir\*.exe"
+Write-Host "=== Done: $shipped ($([math]::Round((Get-Item $shipped).Length / 1MB, 1)) MB) ===" -ForegroundColor Green
+Write-Host "SHA-256 $((Get-FileHash $shipped -Algorithm SHA256).Hash)"
